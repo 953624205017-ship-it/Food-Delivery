@@ -38,10 +38,14 @@ async function connectDB() {
   if (!cached.promise) {
     mongoose.set('strictQuery', true);
 
+    const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+    const timeoutMs = isServerless ? 8000 : 15000;
+
     const opts = {
       bufferCommands: false, // Fail immediately if disconnected rather than hanging
-      serverSelectionTimeoutMS: 5000, // 5s timeout to prevent hitting Vercel's 10s serverless limit
-      connectTimeoutMS: 5000,
+      serverSelectionTimeoutMS: timeoutMs,
+      connectTimeoutMS: timeoutMs,
+      family: 4, // Prefer IPv4 DNS resolution on Windows/Vercel to avoid IPv6 timeouts
       maxPoolSize: 10,
     };
 

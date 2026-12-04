@@ -30,7 +30,7 @@ app.set('views', path.join(__dirname, 'views'));
 // ---------- Core middleware ----------
 app.use(
   helmet({
-    contentSecurityPolicy: false, // relaxed for inline Razorpay checkout / map scripts in dev; tighten in production
+    contentSecurityPolicy: false,
   })
 );
 app.use(compression());

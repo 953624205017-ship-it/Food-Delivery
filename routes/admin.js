@@ -10,6 +10,7 @@ const Food = require('../models/Food');
 const Order = require('../models/Order');
 const Review = require('../models/Review');
 const DeliveryZone = require('../models/DeliveryZone');
+const DeliveryRequest = require('../models/DeliveryRequest');
 const { requireAdmin } = require('../middleware/adminAuth');
 const { authLimiter } = require('../middleware/rateLimiter');
 const { sendOrderNotificationEmail } = require('../utils/emailService');
@@ -149,6 +150,8 @@ router.get(
       recentOrders,
       dailySalesAgg,
       totalReviewsCount,
+      pendingDeliveryRequestsCount,
+      pendingRequests,
     ] = await Promise.all([
       Food.countDocuments(),
       Order.countDocuments(dateMatch),
@@ -199,6 +202,8 @@ router.get(
         { $sort: { _id: 1 } },
       ]),
       Review.countDocuments(),
+      DeliveryRequest.countDocuments({ status: 'PENDING' }),
+      DeliveryRequest.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(5),
     ]);
 
     const totalRevenue = totalRevenueAgg[0] ? totalRevenueAgg[0].total : 0;
@@ -237,7 +242,9 @@ router.get(
         monthOrdersCount,
         monthlyRevenue,
         totalReviewsCount,
+        pendingDeliveryRequestsCount,
       },
+      pendingRequests,
       bestSellers,
       recentOrders,
       chartDays,
@@ -552,7 +559,7 @@ router.get(
   '/admin/kitchen',
   requireAdmin,
   asyncHandler(async (req, res) => {
-    const activeStatuses = ['PLACED', 'PAID', 'PAYMENT_VERIFICATION_PENDING', 'ACCEPTED', 'PREPARING', 'READY'];
+    const activeStatuses = ['PLACED', 'PAID', 'PAYMENT_VERIFICATION_PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY'];
     const [activeOrders, newCount] = await Promise.all([
       Order.find({ status: { $in: activeStatuses } })
         .populate('user', 'username phone email')
@@ -599,26 +606,24 @@ router.patch(
   })
 );
 
-// Reject order
-router.patch(
-  '/api/admin/orders/:id/reject',
-  requireAdmin,
-  asyncHandler(async (req, res) => {
-    const order = await Order.findById(req.params.id).populate('user');
-    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
-    if (!['PLACED', 'PAID', 'PAYMENT_VERIFICATION_PENDING', 'ACCEPTED'].includes(order.status)) {
-      return res.status(409).json({ success: false, message: 'Order cannot be rejected in its current state.' });
-    }
-    const reason = (req.body.reason || '').trim();
-    order.status = 'REJECTED';
-    order.rejectionReason = reason || 'Rejected by kitchen.';
-    await order.save();
-    if (order.user) {
-      sendOrderNotificationEmail({ order, user: order.user, type: 'ORDER_CANCELLED' }).catch(() => {});
-    }
-    res.json({ success: true, order });
-  })
-);
+// Reject order (supports PATCH and POST)
+async function handleRejectOrder(req, res) {
+  const order = await Order.findById(req.params.id).populate('user');
+  if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+  if (!['PLACED', 'PAID', 'PAYMENT_VERIFICATION_PENDING', 'ACCEPTED'].includes(order.status)) {
+    return res.status(409).json({ success: false, message: 'Order cannot be rejected in its current state.' });
+  }
+  const reason = (req.body.reason || '').trim();
+  order.status = 'REJECTED';
+  order.rejectionReason = reason || 'Rejected by kitchen.';
+  await order.save();
+  if (order.user) {
+    sendOrderNotificationEmail({ order, user: order.user, type: 'ORDER_CANCELLED' }).catch(() => {});
+  }
+  res.json({ success: true, order });
+}
+router.patch('/api/admin/orders/:id/reject', requireAdmin, asyncHandler(handleRejectOrder));
+router.post('/api/admin/orders/:id/reject', requireAdmin, asyncHandler(handleRejectOrder));
 
 // ---------- Order Receipt (printable) ----------
 router.get(
@@ -628,6 +633,426 @@ router.get(
     const order = await Order.findById(req.params.id).populate('user', 'username phone email');
     if (!order) return res.status(404).render('error', { title: 'Not Found', message: 'Order not found.' });
     res.render('admin/receipt', { title: `Receipt #${String(order._id).slice(-6).toUpperCase()}`, order });
+  })
+);
+
+// ============================================================
+// FEATURE 2: SECURE READ-ONLY MONGODB DATABASE VIEWER
+// ============================================================
+
+const SENSITIVE_KEY_REGEX = /(password|passwordhash|otp|token|secret|credential|serviceaccount|refreshtoken|apikey|salt|hash|private)/i;
+
+function maskSensitiveData(obj) {
+  if (obj === null || obj === undefined) return obj;
+  if (Array.isArray(obj)) return obj.map(maskSensitiveData);
+  if (obj instanceof Date) return obj.toISOString();
+  if (obj instanceof mongoose.Types.ObjectId) return String(obj);
+  if (typeof obj !== 'object') return obj;
+
+  const result = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (SENSITIVE_KEY_REGEX.test(key)) {
+      result[key] = '•••••••• [MASKED]';
+    } else if (value && typeof value === 'object') {
+      result[key] = maskSensitiveData(value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+async function getAllowedCollections() {
+  if (mongoose.connection.readyState !== 1) {
+    const connectDB = require('../config/db');
+    await connectDB();
+  }
+  const db = mongoose.connection.db;
+  const list = await db.listCollections().toArray();
+  return list
+    .map((c) => c.name)
+    .filter((name) => !name.startsWith('system.'))
+    .sort();
+}
+
+// 1. Database Viewer Dashboard Page
+router.get(
+  '/admin/database',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+      const connectDB = require('../config/db');
+      await connectDB();
+    }
+    const db = mongoose.connection.db;
+    const colNames = await getAllowedCollections();
+
+    const collectionsWithCounts = await Promise.all(
+      colNames.map(async (name) => {
+        try {
+          const count = await db.collection(name).countDocuments();
+          return { name, count };
+        } catch (_) {
+          return { name, count: 0 };
+        }
+      })
+    );
+
+    const totalDocs = collectionsWithCounts.reduce((sum, c) => sum + c.count, 0);
+
+    console.log(
+      `[audit][db-viewer] Admin ${req.admin.username} (${req.admin._id}) accessed Database Viewer at ${new Date().toISOString()}`
+    );
+
+    res.render('admin/database', {
+      title: 'Database Viewer',
+      hotelName: process.env.HOTEL_NAME || 'Hotel Little Jappan',
+      dbName: db.databaseName || mongoose.connection.name || 'hotel_little_jappan',
+      status: mongoose.connection.readyState === 1 ? 'Connected (Active)' : 'Disconnected',
+      collections: collectionsWithCounts,
+      totalCollections: colNames.length,
+      totalDocs,
+    });
+  })
+);
+
+// 2. API: List Collections with counts
+router.get(
+  '/api/admin/database/collections',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+      const connectDB = require('../config/db');
+      await connectDB();
+    }
+    const db = mongoose.connection.db;
+    const colNames = await getAllowedCollections();
+
+    const collectionsWithCounts = await Promise.all(
+      colNames.map(async (name) => {
+        try {
+          const count = await db.collection(name).countDocuments();
+          return { name, count };
+        } catch (_) {
+          return { name, count: 0 };
+        }
+      })
+    );
+
+    console.log(
+      `[audit][db-viewer] Admin ${req.admin.username} (${req.admin._id}) listed collections at ${new Date().toISOString()}`
+    );
+
+    res.json({
+      success: true,
+      dbName: db.databaseName || mongoose.connection.name,
+      status: 'Connected',
+      collections: collectionsWithCounts,
+    });
+  })
+);
+
+// 3. API: Paginated Collection Records with search
+router.get(
+  '/api/admin/database/collections/:name',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const colName = req.params.name;
+    const allowed = await getAllowedCollections();
+
+    if (!allowed.includes(colName)) {
+      return res.status(400).json({ success: false, message: 'Invalid or restricted collection name.' });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 15));
+    const search = (req.query.search || '').trim();
+
+    const db = mongoose.connection.db;
+    const col = db.collection(colName);
+
+    let filter = {};
+    if (search) {
+      if (mongoose.isValidObjectId(search)) {
+        filter = { _id: new mongoose.Types.ObjectId(search) };
+      } else {
+        const sample = await col.findOne();
+        if (sample) {
+          const stringFields = Object.keys(sample).filter(
+            (k) => typeof sample[k] === 'string' && !SENSITIVE_KEY_REGEX.test(k)
+          );
+          if (stringFields.length > 0) {
+            const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            filter = {
+              $or: stringFields.map((f) => ({
+                [f]: { $regex: escaped, $options: 'i' },
+              })),
+            };
+          } else {
+            filter = { _id: null };
+          }
+        }
+      }
+    }
+
+    const total = await col.countDocuments(filter);
+    const docs = await col
+      .find(filter)
+      .sort({ _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray();
+
+    const sanitizedDocs = docs.map((doc) => maskSensitiveData(doc));
+
+    const fieldSet = new Set(['_id']);
+    sanitizedDocs.forEach((d) => {
+      Object.keys(d).forEach((k) => {
+        if (!SENSITIVE_KEY_REGEX.test(k)) fieldSet.add(k);
+      });
+    });
+    const fields = Array.from(fieldSet).slice(0, 6);
+
+    console.log(
+      `[audit][db-viewer] Admin ${req.admin.username} (${req.admin._id}) queried collection '${colName}' (page ${page}) at ${new Date().toISOString()}`
+    );
+
+    res.json({
+      success: true,
+      collection: colName,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit) || 1,
+      limit,
+      fields,
+      records: sanitizedDocs,
+    });
+  })
+);
+
+// 4. API: View Single Document Details (Masked)
+router.get(
+  '/api/admin/database/collections/:name/:id',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const colName = req.params.name;
+    const docId = req.params.id;
+    const allowed = await getAllowedCollections();
+
+    if (!allowed.includes(colName)) {
+      return res.status(400).json({ success: false, message: 'Invalid or restricted collection name.' });
+    }
+
+    if (!mongoose.isValidObjectId(docId)) {
+      return res.status(400).json({ success: false, message: 'Invalid MongoDB ObjectId format.' });
+    }
+
+    const db = mongoose.connection.db;
+    const doc = await db.collection(colName).findOne({ _id: new mongoose.Types.ObjectId(docId) });
+
+    if (!doc) {
+      return res.status(404).json({ success: false, message: 'Document not found.' });
+    }
+
+    const sanitized = maskSensitiveData(doc);
+
+    console.log(
+      `[audit][db-viewer] Admin ${req.admin.username} (${req.admin._id}) viewed document ${docId} in '${colName}' at ${new Date().toISOString()}`
+    );
+
+    res.json({
+      success: true,
+      collection: colName,
+      document: sanitized,
+    });
+  })
+);
+
+// ============================================================
+// DELIVERY APPROVAL REQUESTS (ADMIN-ONLY)
+// ============================================================
+
+// 1. Render Delivery Approval Requests Page
+router.get(
+  '/admin/delivery-requests',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const statusFilter = ['PENDING', 'APPROVED', 'REJECTED'].includes(req.query.status)
+      ? req.query.status
+      : '';
+    const search = String(req.query.search || '').trim();
+
+    const query = {};
+    if (statusFilter) query.status = statusFilter;
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { requestCode: { $regex: escaped, $options: 'i' } },
+        { 'customerSnapshot.username': { $regex: escaped, $options: 'i' } },
+        { 'customerSnapshot.phone': { $regex: escaped, $options: 'i' } },
+        { 'customerSnapshot.email': { $regex: escaped, $options: 'i' } },
+        { 'deliveryAddress.address': { $regex: escaped, $options: 'i' } },
+        { 'deliveryAddress.village': { $regex: escaped, $options: 'i' } },
+        { 'deliveryAddress.district': { $regex: escaped, $options: 'i' } },
+        { 'deliveryAddress.pincode': { $regex: escaped, $options: 'i' } },
+      ];
+    }
+
+    const [requests, pendingCount, approvedCount, rejectedCount] = await Promise.all([
+      DeliveryRequest.find(query)
+        .populate('orderId', 'status payment totalAmount')
+        .sort({ createdAt: -1 })
+        .limit(100),
+      DeliveryRequest.countDocuments({ status: 'PENDING' }),
+      DeliveryRequest.countDocuments({ status: 'APPROVED' }),
+      DeliveryRequest.countDocuments({ status: 'REJECTED' }),
+    ]);
+
+    res.render('admin/delivery-requests', {
+      title: 'Delivery Approval Requests',
+      requests,
+      statusFilter,
+      search,
+      counts: {
+        all: pendingCount + approvedCount + rejectedCount,
+        pending: pendingCount,
+        approved: approvedCount,
+        rejected: rejectedCount,
+      },
+    });
+  })
+);
+
+// 2. API: Pending Summary for Live Admin Notifications
+router.get(
+  '/api/admin/delivery-requests/pending-summary',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    const [pendingCount, requests] = await Promise.all([
+      DeliveryRequest.countDocuments({ status: 'PENDING' }),
+      DeliveryRequest.find({ status: 'PENDING' }).sort({ createdAt: -1 }).limit(10),
+    ]);
+
+    res.json({
+      success: true,
+      pendingCount,
+      requests: requests.map((r) => ({
+        id: String(r._id),
+        requestCode: r.requestCode,
+        customer: r.customerSnapshot,
+        deliveryAddress: r.deliveryAddress,
+        items: r.items,
+        subtotal: r.subtotal,
+        deliveryCharge: r.deliveryCharge,
+        discount: r.discount,
+        totalAmount: r.totalAmount,
+        preferredPaymentMethod: r.preferredPaymentMethod,
+        createdAt: r.createdAt,
+      })),
+    });
+  })
+);
+
+// 3. API: Accept Delivery Request
+router.patch(
+  '/api/admin/delivery-requests/:id/approve',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid delivery request ID.' });
+    }
+
+    const existing = await DeliveryRequest.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Delivery request not found.' });
+    }
+    if (existing.status !== 'PENDING') {
+      return res.status(409).json({
+        success: false,
+        message: `This request has already been ${existing.status.toLowerCase()}.`,
+      });
+    }
+
+    const updated = await DeliveryRequest.findOneAndUpdate(
+      { _id: req.params.id, status: 'PENDING' },
+      {
+        $set: {
+          status: 'APPROVED',
+          adminDecision: {
+            decidedBy: req.admin._id,
+            decidedByUsername: req.admin.username,
+            decidedAt: new Date(),
+          },
+        },
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(409).json({ success: false, message: 'Request was already processed.' });
+    }
+
+    res.json({
+      success: true,
+      message: `Delivery request #${updated.requestCode} approved.`,
+      request: updated,
+    });
+  })
+);
+
+// 4. API: Reject Delivery Request (Reason Required)
+router.patch(
+  '/api/admin/delivery-requests/:id/reject',
+  requireAdmin,
+  asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid delivery request ID.' });
+    }
+
+    const reason = String(req.body?.reason || '').trim();
+    if (!reason || reason.length < 3) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid rejection reason is required (minimum 3 characters).',
+      });
+    }
+
+    const existing = await DeliveryRequest.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Delivery request not found.' });
+    }
+    if (existing.status !== 'PENDING') {
+      return res.status(409).json({
+        success: false,
+        message: `This request has already been ${existing.status.toLowerCase()}.`,
+      });
+    }
+
+    const updated = await DeliveryRequest.findOneAndUpdate(
+      { _id: req.params.id, status: 'PENDING' },
+      {
+        $set: {
+          status: 'REJECTED',
+          rejectionReason: reason.slice(0, 300),
+          adminDecision: {
+            decidedBy: req.admin._id,
+            decidedByUsername: req.admin.username,
+            decidedAt: new Date(),
+          },
+        },
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(409).json({ success: false, message: 'Request was already processed.' });
+    }
+
+    res.json({
+      success: true,
+      message: `Delivery request #${updated.requestCode} rejected.`,
+      request: updated,
+    });
   })
 );
 

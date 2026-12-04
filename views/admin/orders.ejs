@@ -21,7 +21,7 @@
       <a href="/admin/orders" class="btn btn-sm <%= !statusFilter ? 'btn-gold' : 'btn-outline' %>">
         All Orders
       </a>
-      <% ['PENDING_PAYMENT','PAYMENT_VERIFICATION_PENDING','PLACED','PAID','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'].forEach(s => { %>
+      <% ['PENDING_PAYMENT','PAYMENT_VERIFICATION_PENDING','PLACED','PAID','ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','REJECTED','CANCELLED'].forEach(s => { %>
         <a href="/admin/orders?status=<%= s %>" class="btn btn-sm <%= statusFilter === s ? 'btn-gold' : 'btn-outline' %>">
           <%= s.replace(/_/g,' ') %>
         </a>
@@ -39,7 +39,7 @@
               <th>Dishes / Items</th>
               <th>Amount</th>
               <th>Payment</th>
-              <th>Distance</th>
+              <th>Delivery Area</th>
               <th>Status</th>
               <th>Quick Update</th>
               <th style="text-align:right;">Details</th>
@@ -77,7 +77,7 @@
                     <small style="color:var(--admin-muted); font-weight:600; font-size:0.75rem;">Payment: PENDING</small>
                   <% } else if (o.payment && o.payment.provider === 'upi') { %>
                     <span class="badge-upi">UPI</span><br/>
-                    <small class="payment-status-text" style="<%= o.payment.status === 'paid' ? 'color:var(--admin-success-light);' : 'color:var(--admin-info-light);' %> font-weight:600; font-size:0.75rem;">
+                    <small class="payment-status-text admin-pay-status <%= o.payment.status === 'paid' ? 'is-paid' : 'is-pending-verify' %>">
                       <%= o.payment.status === 'paid' ? 'PAID' : 'PENDING VERIFICATION' %>
                     </small>
                     <% if (o.payment.status !== 'paid') { %>
@@ -87,13 +87,13 @@
                       </button>
                     <% } %>
                   <% } else { %>
-                    <span class="badge-online">Online (Razorpay)</span><br/>
+                    <span class="badge-online">Digital Payment</span><br/>
                     <small style="color:var(--admin-muted); font-size:0.75rem;">Payment: <%= o.payment && o.payment.status === 'paid' ? 'PAID' : (o.payment?.status?.toUpperCase() || '-') %></small>
                   <% } %>
                 </td>
                 <td>
                   <span style="font-size:0.85rem; color:var(--admin-muted);">
-                    <%= o.distanceKm != null ? o.distanceKm + ' KM' : '-' %>
+                    <%= o.deliveryAddress?.village ? o.deliveryAddress.village + (o.deliveryAddress.district ? ', ' + o.deliveryAddress.district : '') : (o.eligibilityZoneLabel || 'Standard') %>
                   </span>
                 </td>
                 <td>
@@ -103,7 +103,7 @@
                 </td>
                 <td>
                   <select class="status-select">
-                    <% ['PENDING_PAYMENT','PAYMENT_VERIFICATION_PENDING','PLACED','PAID','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'].forEach(s => { %>
+                    <% ['PENDING_PAYMENT','PAYMENT_VERIFICATION_PENDING','PLACED','PAID','ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','REJECTED','CANCELLED'].forEach(s => { %>
                       <option value="<%= s %>" <%= o.status === s ? 'selected' : '' %>><%= s.replace(/_/g,' ') %></option>
                     <% }) %>
                   </select>
@@ -121,7 +121,7 @@
                     data-amount="<%= o.totalAmount %>"
                     data-payment-provider="<%= o.payment?.provider || 'none' %>"
                     data-payment-status="<%= o.payment?.status || 'unpaid' %>"
-                    data-distance="<%= o.distanceKm != null ? o.distanceKm + ' KM' : '-' %>"
+                    data-area="<%= o.deliveryAddress ? [o.deliveryAddress.address, o.deliveryAddress.village, o.deliveryAddress.district, o.deliveryAddress.pincode].filter(Boolean).join(', ') : (o.eligibilityZoneLabel || 'Standard') %>"
                     data-status="<%= o.status %>"
                   >
                     👁️ Details
@@ -220,7 +220,7 @@
       document.getElementById('modalCustomer').textContent = btn.dataset.customer;
       document.getElementById('modalPhone').textContent = btn.dataset.phone;
       document.getElementById('modalDate').textContent = btn.dataset.date;
-      document.getElementById('modalDistance').textContent = 'Delivery Distance: ' + btn.dataset.distance;
+      document.getElementById('modalDistance').textContent = 'Delivery Address: ' + (btn.dataset.area || '-');
       document.getElementById('modalTotalAmount').textContent = '₹' + btn.dataset.amount;
       document.getElementById('modalPaymentInfo').textContent = `${btn.dataset.paymentProvider.toUpperCase()} (${btn.dataset.paymentStatus.toUpperCase()})`;
 

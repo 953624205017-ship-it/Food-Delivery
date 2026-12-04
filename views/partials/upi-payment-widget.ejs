@@ -1,0 +1,102 @@
+<!-- Reusable Premium UPI Payment Section -->
+<div id="upiBox" class="upi-payment-panel" style="display:none;">
+  <div id="upiLoading" style="display:none; padding:24px 12px; color:var(--muted); font-size:0.92rem;">
+    <div style="font-size:1.6rem; margin-bottom:6px;">⏳</div>
+    Generating dynamic UPI payment QR code...
+  </div>
+
+  <div id="upiError" style="display:none; padding:14px; border-radius:10px; background:rgba(177,75,62,0.1); border:1px solid rgba(177,75,62,0.28); color:#8f2d22; font-size:0.88rem; text-align:left;">
+    <strong style="display:block; margin-bottom:4px;">UPI Unavailable</strong>
+    <span id="upiErrorText"></span>
+  </div>
+
+  <div id="upiContent" style="display:none;">
+    <div class="upi-panel-head">
+      <div>
+        <div class="upi-merchant-name" id="upiMerchantName">HOTEL LITTLE JAPPAN</div>
+        <div class="upi-order-ref">Order Ref: <strong id="upiOrderRef">-</strong></div>
+      </div>
+      <span class="upi-status-badge" id="upiPaymentStatusBadge">AWAITING PAYMENT</span>
+    </div>
+
+    <div class="upi-amount-display">
+      <span>Exact Amount to Pay</span>
+      <strong id="upiAmount">₹0.00</strong>
+    </div>
+
+    <div class="upi-qr-frame">
+      <img id="upiQrImg" src="" alt="Scan to pay via UPI" />
+    </div>
+
+    <div class="upi-id-copy-row">
+      <div class="upi-id-value">
+        <small>Restaurant UPI ID</small>
+        <strong id="upiIdText" style="user-select:all;"></strong>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="copyUpiBtn" onclick="copyConfiguredUpiId()">
+        📋 Copy UPI ID
+      </button>
+    </div>
+
+    <a id="upiAppBtn" href="#" class="btn btn-dark btn-block upi-open-app-btn">
+      📲 Open UPI App (GPay / PhonePe / Paytm)
+    </a>
+
+    <div class="upi-instructions-box">
+      <div class="upi-inst-title">How to complete UPI Payment</div>
+      <ol>
+        <li>Scan the QR code above or tap <strong>Open UPI App</strong>.</li>
+        <li>Verify the merchant name and exact amount (<strong id="upiInstAmount">₹0.00</strong>).</li>
+        <li>Complete the transfer in your UPI app, then click <strong>I Have Paid</strong> below.</li>
+      </ol>
+      <div class="upi-manual-note">
+        🔒 <strong>Security Notice:</strong> Scanning or opening a UPI app does not auto-confirm payment. Your order status will remain <em>Pending Verification</em> until manually verified by our admin team.
+      </div>
+    </div>
+
+    <div class="field" style="text-align:left; margin-top:12px; margin-bottom:10px;">
+      <label for="upiTxRefInput">UPI Transaction ID / UTR (Optional)</label>
+      <input type="text" id="upiTxRefInput" maxlength="64" placeholder="e.g. 423198765432 (helps faster verification)" />
+    </div>
+
+    <button type="button" class="btn btn-gold btn-block" id="upiPaidBtn">
+      ✓ I Have Paid
+    </button>
+  </div>
+</div>
+
+<script>
+  function copyConfiguredUpiId() {
+    const text = (document.getElementById('upiIdText')?.textContent || '').trim();
+    if (!text) return;
+    const btn = document.getElementById('copyUpiBtn');
+    const onCopied = () => {
+      if (typeof showToast === 'function') showToast('UPI ID copied: ' + text, 'success');
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 2000);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onCopied).catch(() => {
+        fallbackCopyText(text);
+        onCopied();
+      });
+    } else {
+      fallbackCopyText(text);
+      onCopied();
+    }
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
+</script>

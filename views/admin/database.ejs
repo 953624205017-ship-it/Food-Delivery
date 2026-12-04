@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('../partials/head') %>
+  <link rel="stylesheet" href="/css/admin.css" />
+  <style>
+    .db-badge-read-only {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: rgba(201, 162, 75, 0.12);
+      border: 1px solid rgba(201, 162, 75, 0.3);
+      color: var(--admin-gold-light);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .db-collections-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .db-col-btn {
+      background: #17130f;
+      border: 1px solid var(--admin-border);
+      color: var(--admin-text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .db-col-btn:hover {
+      border-color: var(--admin-gold);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .db-col-btn.active {
+      background: linear-gradient(135deg, rgba(201,162,75,0.2) 0%, rgba(201,162,75,0.08) 100%);
+      border-color: var(--admin-gold);
+      color: var(--admin-gold-light);
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(201,162,75,0.15);
+    }
+    .db-col-count {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--admin-muted);
+    }
+    .db-col-btn.active .db-col-count {
+      background: var(--admin-gold);
+      color: #120e0b;
+    }
+    .db-search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .db-search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      background: #120e0b;
+      border: 1px solid var(--admin-border);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+    .db-search-input:focus {
+      outline: none;
+      border-color: var(--admin-gold);
+      box-shadow: 0 0 0 2px rgba(201,162,75,0.2);
+    }
+    .db-id-chip {
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: var(--admin-gold-light);
+      background: rgba(201,162,75,0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      user-select: all;
+    }
+    .db-masked-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(220, 80, 80, 0.12);
+      border: 1px solid rgba(220, 80, 80, 0.25);
+      color: #e67373;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .db-obj-chip {
+      background: rgba(255,255,255,0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      color: #bbb;
+      font-style: italic;
+    }
+    .db-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 4px 4px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .json-code-box {
+      background: #0d0a08;
+      border: 1px solid var(--admin-border);
+      border-radius: 8px;
+      padding: 16px;
+      color: #d8cbb5;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 480px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .db-empty-box {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--admin-muted);
+    }
+    .db-empty-icon {
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body class="admin-body">
+<div id="toast-root"></div>
+<div class="admin-shell">
+  <%- include('partials/sidebar') %>
+  <div class="admin-main">
+    <!-- Top Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">MongoDB Database Viewer</h1>
+        <p class="page-subtitle">
+          Secure, read-only administrative browser for MongoDB Atlas collections and records.
+        </p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="db-badge-read-only">
+          <span>🔒</span> Read-Only Enforced
+        </span>
+        <span class="db-badge-read-only" style="border-color:rgba(63,143,95,0.3); color:#4fd47a; background:rgba(63,143,95,0.12);">
+          <span>🛡️</span> Sensitive Data Masked
+        </span>
+      </div>
+    </div>
+
+    <!-- Database Info KPI Cards -->
+    <div class="analytics-grid" style="margin-bottom:24px;">
+      <div class="analytics-card gold">
+        <div class="label">Database Name</div>
+        <div class="num" style="font-size:1.4rem; word-break:break-all;"><%= dbName %></div>
+        <div class="sub-text">MongoDB Atlas Cluster</div>
+      </div>
+
+      <div class="analytics-card green">
+        <div class="label">Connection Status</div>
+        <div class="num" style="font-size:1.3rem; color:#4fd47a; display:flex; align-items:center; gap:8px;">
+          <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#4fd47a; box-shadow:0 0 8px #4fd47a;"></span>
+          <%= status %>
+        </div>
+        <div class="sub-text">Serverless connection active & healthy</div>
+      </div>
+
+      <div class="analytics-card gold">
+        <div class="label">Total Collections</div>
+        <div class="num"><%= totalCollections %></div>
+        <div class="sub-text">Available collections in database</div>
+      </div>
+
+      <div class="analytics-card gold">
+        <div class="label">Total Documents</div>
+        <div class="num"><%= Number(totalDocs).toLocaleString('en-IN') %></div>
+        <div class="sub-text">Across all detected collections</div>
+      </div>
+    </div>
+
+    <!-- Collection Selection Pill Bar -->
+    <div class="card" style="margin-bottom:24px;">
+      <div class="section-title"><span>📂</span> Select Collection to Browse</div>
+      <div class="db-collections-bar" id="collectionsBar">
+        <% collections.forEach(function(col, idx) { %>
+          <button
+            type="button"
+            class="db-col-btn <%= idx === 0 ? 'active' : '' %>"
+            data-col="<%= col.name %>"
+            onclick="selectCollection('<%= col.name %>')"
+          >
+            <span>📁 <%= col.name %></span>
+            <span class="db-col-count"><%= Number(col.count).toLocaleString('en-IN') %></span>
+          </button>
+        <% }); %>
+      </div>
+    </div>
+
+    <!-- Collection Records Explorer Card -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <div class="section-title" style="margin:0;">
+          <span>📋</span> Records in <strong id="currentColDisplay" style="color:var(--admin-gold-light);"><%= collections[0] ? collections[0].name : 'None' %></strong>
+        </div>
+        <div id="recordCountInfo" style="font-size:0.85rem; color:var(--admin-muted);">
+          Loading records...
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <form id="dbSearchForm" class="db-search-bar" onsubmit="handleSearch(event)">
+        <input
+          type="text"
+          id="dbSearchInput"
+          class="db-search-input"
+          placeholder="Search by 24-char ObjectId or text value..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-sm btn-gold">🔍 Search</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="clearSearch()">Reset</button>
+      </form>
+
+      <!-- Table Container -->
+      <div class="table-responsive" id="tableContainer">
+        <table class="data-table" id="dbRecordsTable">
+          <thead id="dbTableHead">
+            <!-- Dynamically populated -->
+          </thead>
+          <tbody id="dbTableBody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty / Error / Loading States -->
+      <div id="dbStateMessage" style="display:none;" class="db-empty-box"></div>
+
+      <!-- Pagination -->
+      <div class="db-pagination" id="dbPagination">
+        <button type="button" class="btn btn-sm btn-outline" id="prevPageBtn" onclick="changePage(-1)" disabled>
+          ← Previous
+        </button>
+        <span style="font-size:0.88rem; color:var(--admin-gold-light); font-weight:600;" id="pageIndicator">
+          Page 1 of 1
+        </span>
+        <button type="button" class="btn btn-sm btn-outline" id="nextPageBtn" onclick="changePage(1)" disabled>
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Document Details Modal -->
+<div class="admin-modal-overlay" id="documentModal">
+  <div class="admin-modal-box" style="max-width:760px; width:92%;">
+    <button type="button" class="admin-modal-close" onclick="closeDocModal()">&times;</button>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; gap:10px;">
+      <div>
+        <h3 class="section-title" style="margin:0;"><span>📄</span> Document Viewer</h3>
+        <div style="font-size:0.82rem; color:var(--admin-gold-light); font-family:monospace; margin-top:4px;" id="modalDocId"></div>
+      </div>
+      <button type="button" class="btn btn-sm btn-gold" id="copyJsonBtn" onclick="copyDocumentJson()">
+        📋 Copy JSON
+      </button>
+    </div>
+
+    <div style="font-size:0.78rem; color:#4fd47a; background:rgba(63,143,95,0.1); border:1px solid rgba(63,143,95,0.25); padding:6px 12px; border-radius:6px; margin-bottom:14px;">
+      ✓ Read-only record. Sensitive fields (passwords, hashes, OTPs, auth tokens) are masked for security.
+    </div>
+
+    <div class="json-code-box" id="modalJsonContent">Loading document...</div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+      <button type="button" class="btn btn-outline" onclick="closeDocModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Initial Data embedded safely as JSON -->
+<script id="initialCollectionsData" type="application/json">
+  <%- JSON.stringify(collections.map(function(c) { return c.name; })) %>
+</script>
+
+<script src="/js/common.js"></script>
+<script>
+  let currentCollection = '';
+  let currentPage = 1;
+  let totalPages = 1;
+  let currentSearch = '';
+  let activeDocumentData = null;
+
+  // Initialize from safely embedded JSON data
+  try {
+    const colList = JSON.parse(document.getElementById('initialCollectionsData')?.textContent || '[]');
+    if (colList.length > 0) {
+      currentCollection = colList[0];
+    }
+  } catch(e) {}
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, function(m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function formatCellValue(val) {
+    if (val === null || val === undefined) return '<span style="color:var(--admin-muted);">-</span>';
+    if (typeof val === 'string' && val.includes('[MASKED]')) {
+      return '<span class="db-masked-chip">🔒 Masked</span>';
+    }
+    if (Array.isArray(val)) {
+      return '<span class="db-obj-chip">[Array (' + val.length + ')]</span>';
+    }
+    if (typeof val === 'object') {
+      return '<span class="db-obj-chip">{Object}</span>';
+    }
+    if (typeof val === 'boolean') {
+      return val
+        ? '<span style="color:#4fd47a; font-weight:700;">true</span>'
+        : '<span style="color:#e67373; font-weight:700;">false</span>';
+    }
+    const str = String(val);
+    if (str.length > 32) {
+      return '<span title="' + escapeHtml(str) + '">' + escapeHtml(str.substring(0, 30)) + '…</span>';
+    }
+    return escapeHtml(str);
+  }
+
+  async function loadCollectionRecords(colName, page, search) {
+    currentCollection = colName;
+    currentPage = page || 1;
+    currentSearch = search !== undefined ? search : currentSearch;
+
+    const displayEl = document.getElementById('currentColDisplay');
+    if (displayEl) displayEl.textContent = colName;
+
+    const countInfoEl = document.getElementById('recordCountInfo');
+    const tableContainer = document.getElementById('tableContainer');
+    const stateMessage = document.getElementById('dbStateMessage');
+    const thead = document.getElementById('dbTableHead');
+    const tbody = document.getElementById('dbTableBody');
+
+    // Update active button state
+    document.querySelectorAll('.db-col-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-col') === colName);
+    });
+
+    // Loading state
+    stateMessage.style.display = 'block';
+    stateMessage.innerHTML = '<div class="db-empty-icon">⏳</div><div>Loading collection records...</div>';
+    tableContainer.style.display = 'none';
+
+    try {
+      let url = '/api/admin/database/collections/' + encodeURIComponent(colName) + '?page=' + currentPage;
+      if (currentSearch) {
+        url += '&search=' + encodeURIComponent(currentSearch);
+      }
+
+      const res = await apiGet(url);
+      totalPages = res.totalPages || 1;
+
+      // Update Pagination controls
+      document.getElementById('pageIndicator').textContent = 'Page ' + res.page + ' of ' + totalPages;
+      document.getElementById('prevPageBtn').disabled = res.page <= 1;
+      document.getElementById('nextPageBtn').disabled = res.page >= totalPages;
+
+      if (!res.records || res.records.length === 0) {
+        tableContainer.style.display = 'none';
+        stateMessage.style.display = 'block';
+        stateMessage.innerHTML =
+          '<div class="db-empty-icon">📭</div>' +
+          '<div style="font-size:1.1rem; color:var(--admin-gold-light); font-weight:600; margin-bottom:4px;">No Records Found</div>' +
+          '<div>' + (currentSearch ? 'No documents matched your search filter.' : 'This collection currently contains 0 documents.') + '</div>';
+        countInfoEl.textContent = '0 records found';
+        return;
+      }
+
+      stateMessage.style.display = 'none';
+      tableContainer.style.display = 'block';
+
+      countInfoEl.textContent = 'Showing ' + res.records.length + ' of ' + res.total.toLocaleString('en-IN') + ' records';
+
+      // Build Headers
+      const fields = res.fields || ['_id'];
+      let thHtml = '<tr>';
+      fields.forEach(function(f) {
+        thHtml += '<th style="text-transform:capitalize;">' + escapeHtml(f === '_id' ? 'ID' : f) + '</th>';
+      });
+      thHtml += '<th style="text-align:right;">Action</th></tr>';
+      thead.innerHTML = thHtml;
+
+      // Build Rows
+      let tbHtml = '';
+      res.records.forEach(function(doc) {
+        tbHtml += '<tr>';
+        fields.forEach(function(f) {
+          const val = doc[f];
+          if (f === '_id') {
+            const idStr = String(val);
+            const shortId = idStr.length > 10 ? idStr.substring(0, 8) + '…' + idStr.substring(idStr.length - 4) : idStr;
+            tbHtml += '<td><span class="db-id-chip" title="' + escapeHtml(idStr) + '">' + escapeHtml(shortId) + '</span></td>';
+          } else {
+            tbHtml += '<td>' + formatCellValue(val) + '</td>';
+          }
+        });
+        tbHtml += '<td style="text-align:right;">' +
+          '<button type="button" class="btn btn-sm btn-gold" onclick="viewDocument(\'' + escapeHtml(String(doc._id)) + '\')">' +
+            '👁️ JSON' +
+          '</button>' +
+        '</td>';
+        tbHtml += '</tr>';
+      });
+      tbody.innerHTML = tbHtml;
+
+    } catch (err) {
+      tableContainer.style.display = 'none';
+      stateMessage.style.display = 'block';
+      stateMessage.innerHTML =
+        '<div class="db-empty-icon">⚠️</div>' +
+        '<div style="color:var(--danger); font-weight:600; margin-bottom:4px;">Failed to load records</div>' +
+        '<div style="font-size:0.85rem;">' + escapeHtml(err.message || 'Server error') + '</div>';
+      countInfoEl.textContent = 'Error loading records';
+      showToast(err.message || 'Error querying database', 'error');
+    }
+  }
+
+  function selectCollection(colName) {
+    currentSearch = '';
+    const searchInput = document.getElementById('dbSearchInput');
+    if (searchInput) searchInput.value = '';
+    loadCollectionRecords(colName, 1, '');
+  }
+
+  function handleSearch(e) {
+    e.preventDefault();
+    const query = document.getElementById('dbSearchInput').value.trim();
+    loadCollectionRecords(currentCollection, 1, query);
+  }
+
+  function clearSearch() {
+    document.getElementById('dbSearchInput').value = '';
+    loadCollectionRecords(currentCollection, 1, '');
+  }
+
+  function changePage(direction) {
+    const targetPage = currentPage + direction;
+    if (targetPage >= 1 && targetPage <= totalPages) {
+      loadCollectionRecords(currentCollection, targetPage);
+    }
+  }
+
+  async function viewDocument(docId) {
+    const modal = document.getElementById('documentModal');
+    const jsonBox = document.getElementById('modalJsonContent');
+    const idBox = document.getElementById('modalDocId');
+
+    idBox.textContent = 'ID: ' + docId + ' · Collection: ' + currentCollection;
+    jsonBox.textContent = 'Fetching document from server...';
+    modal.classList.add('open');
+
+    try {
+      const res = await apiGet('/api/admin/database/collections/' + encodeURIComponent(currentCollection) + '/' + encodeURIComponent(docId));
+      activeDocumentData = res.document;
+      jsonBox.textContent = JSON.stringify(res.document, null, 2);
+    } catch(err) {
+      jsonBox.textContent = 'Error: ' + err.message;
+      showToast(err.message, 'error');
+    }
+  }
+
+  function closeDocModal() {
+    const modal = document.getElementById('documentModal');
+    modal.classList.remove('open');
+    activeDocumentData = null;
+  }
+
+  function copyDocumentJson() {
+    if (!activeDocumentData) return;
+    const text = JSON.stringify(activeDocumentData, null, 2);
+    navigator.clipboard.writeText(text).then(function() {
+      showToast('Document JSON copied to clipboard!', 'success');
+    }).catch(function() {
+      showToast('Could not copy JSON', 'default');
+    });
+  }
+
+  // Close modal when clicking outside
+  document.getElementById('documentModal').addEventListener('click', function(e) {
+    if (e.target === this) closeDocModal();
+  });
+
+  // Initial load on page ready
+  if (currentCollection) {
+    loadCollectionRecords(currentCollection, 1, '');
+  }
+</script>
+</body>
+</html>

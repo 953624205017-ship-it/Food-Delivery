@@ -1,59 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= title %> — Hotel Little Jappan Admin</title>
+  <%- include('../partials/head') %>
   <link rel="stylesheet" href="/css/admin.css" />
   <style>
-    .kitchen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .kitchen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
     .kitchen-card { background: #1a1208; border: 1.5px solid #3a2a10; border-radius: 14px; padding: 20px; position: relative; transition: border-color .2s; }
-    .kitchen-card.new-order { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201,162,75,0.25); animation: pulseCard 1.5s ease-in-out 3; }
+    .kitchen-card.new-order { border-color: var(--admin-gold); box-shadow: 0 0 0 2px rgba(201,162,75,0.25); animation: pulseCard 1.5s ease-in-out 3; }
     @keyframes pulseCard { 0%,100%{box-shadow:0 0 0 2px rgba(201,162,75,0.25)} 50%{box-shadow:0 0 0 6px rgba(201,162,75,0.15)} }
     .order-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
     .badge-placed { background: rgba(201,162,75,.2); color: #c9a24b; }
-    .badge-paid { background: rgba(63,143,95,.2); color: #3a9460; }
-    .badge-upi { background: rgba(100,90,180,.2); color: #9090e0; }
-    .badge-accepted { background: rgba(50,130,200,.2); color: #4090d0; }
-    .badge-preparing { background: rgba(220,140,40,.2); color: #d08030; }
-    .badge-ready { background: rgba(40,180,80,.2); color: #28b450; }
-    .badge-cancelled, .badge-rejected { background: rgba(200,60,60,.2); color: #d04040; }
-    .customer-info { font-size: .85rem; color: var(--gold-light); margin: 8px 0 12px; }
+    .badge-paid { background: rgba(63,143,95,.2); color: #4ade80; }
+    .badge-upi { background: rgba(100,90,180,.2); color: #a5b4fc; }
+    .badge-accepted { background: rgba(50,130,200,.2); color: #60a5fa; }
+    .badge-preparing { background: rgba(220,140,40,.2); color: #fbbf24; }
+    .badge-ready { background: rgba(40,180,80,.2); color: #4ade80; }
+    .badge-cancelled, .badge-rejected { background: rgba(200,60,60,.2); color: #f87171; }
+    .customer-info { font-size: .85rem; color: var(--admin-gold-light); margin: 8px 0 12px; }
     .items-list { border-top: 1px solid #2a1e08; padding-top: 10px; margin-top: 8px; }
     .item-row { display: flex; justify-content: space-between; font-size: .85rem; padding: 3px 0; }
-    .totals-row { display: flex; justify-content: space-between; font-weight: 700; color: var(--gold); border-top: 1px solid #2a1e08; padding-top: 8px; margin-top: 8px; font-size: .92rem; }
-    .address-block { font-size: .8rem; color: #8a7a60; margin: 8px 0; }
-    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-    .btn-accept { background: #1a4a2a; color: #4fd47a; border: 1px solid #2d7a40; }
-    .btn-accept:hover { background: #225532; }
-    .btn-reject { background: #3d1212; color: #e05050; border: 1px solid #7a2020; }
-    .btn-reject:hover { background: #4a1818; }
-    .btn-status { background: #1a2a3a; color: var(--gold-light); border: 1px solid #2a3a5a; font-size: .8rem; padding: 6px 12px; }
-    .status-select { background: #1a1208; color: var(--gold-light); border: 1px solid #3a2a10; border-radius: 6px; padding: 6px 10px; font-size: .8rem; flex: 1; }
-    .notif-bar { display: flex; align-items: center; gap: 12px; background: rgba(201,162,75,.08); border: 1px solid rgba(201,162,75,.25); border-radius: 10px; padding: 12px 18px; margin-bottom: 22px; }
-    .notif-count { background: var(--gold); color: #111; font-weight: 800; border-radius: 20px; padding: 2px 12px; font-size: .9rem; }
-    .mute-btn { margin-left: auto; background: none; border: 1px solid #3a2a10; color: #8a7a60; border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: .8rem; }
-    .mute-btn.muted { color: var(--gold); border-color: var(--gold); }
-    .rejection-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 1000; align-items: center; justify-content: center; }
+    .totals-row { display: flex; justify-content: space-between; font-weight: 700; color: var(--admin-gold-light); border-top: 1px solid #2a1e08; padding-top: 8px; margin-top: 8px; font-size: .92rem; }
+    .address-block { font-size: .8rem; color: var(--admin-muted); margin: 8px 0; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .notif-bar { display: flex; align-items: center; gap: 12px; background: rgba(201,162,75,.08); border: 1px solid rgba(201,162,75,.25); border-radius: 10px; padding: 12px 18px; margin-bottom: 22px; flex-wrap: wrap; }
+    .notif-count { background: var(--admin-gold); color: #111; font-weight: 800; border-radius: 20px; padding: 2px 12px; font-size: .9rem; }
+    .mute-btn { margin-left: auto; background: none; border: 1px solid #3a2a10; color: var(--admin-muted); border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: .8rem; }
+    .mute-btn.muted { color: var(--admin-gold-light); border-color: var(--admin-gold); }
+    .rejection-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 1000; align-items: center; justify-content: center; }
     .rejection-modal.open { display: flex; }
-    .rejection-inner { background: #1a1208; border: 1.5px solid var(--gold); border-radius: 14px; padding: 28px 24px; width: 94%; max-width: 420px; }
-    .rejection-inner textarea { width: 100%; background: #0e0b05; border: 1px solid #3a2a10; color: var(--gold-light); border-radius: 8px; padding: 10px; font-size: .9rem; min-height: 80px; resize: vertical; box-sizing: border-box; }
-    .empty-kitchen { text-align: center; padding: 60px 20px; color: #6a5a40; }
+    .rejection-inner { background: #1a1208; border: 1.5px solid var(--admin-gold); border-radius: 14px; padding: 28px 24px; width: 94%; max-width: 420px; }
+    .rejection-inner textarea { width: 100%; background: #0e0b05; border: 1px solid #3a2a10; color: var(--admin-cream); border-radius: 8px; padding: 10px; font-size: .9rem; min-height: 80px; resize: vertical; box-sizing: border-box; }
+    .empty-kitchen { text-align: center; padding: 60px 20px; color: var(--admin-muted); }
     .empty-kitchen .icon { font-size: 3rem; margin-bottom: 12px; }
-    .order-time { font-size: .75rem; color: #6a5a40; }
-    .receipt-link { font-size: .78rem; color: #6a5a40; text-decoration: none; }
-    .receipt-link:hover { color: var(--gold); }
+    .order-time { font-size: .75rem; color: var(--admin-muted); }
+    .receipt-link { font-size: .82rem; color: var(--admin-gold-light); text-decoration: none; margin-left: auto; }
+    .receipt-link:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .kitchen-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body class="admin-body">
+<div id="toast-root"></div>
+<div class="admin-shell">
 <%- include('partials/sidebar') %>
 
-<div class="admin-content">
-  <div class="admin-topbar">
-    <h1 class="admin-page-title">🍳 Kitchen Dashboard</h1>
+<div class="admin-main">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🍳 Kitchen Dashboard</h1>
+      <p class="page-subtitle">Accept incoming orders, update live cooking progress, and print thermal receipts.</p>
+    </div>
     <div style="display:flex;gap:10px;align-items:center;">
       <span id="lastRefresh" style="font-size:.78rem;color:#6a5a40;"></span>
-      <button onclick="refreshKitchen()" class="btn-admin btn-sm">↺ Refresh</button>
+      <button onclick="refreshKitchen()" class="btn btn-sm btn-outline">↺ Refresh</button>
     </div>
   </div>
 
@@ -121,16 +121,16 @@
 
           <div class="action-row">
             <% if (['PLACED','PAID','PAYMENT_VERIFICATION_PENDING'].includes(order.status)) { %>
-              <button class="btn-admin btn-accept" onclick="acceptOrder('<%= order._id %>')">✓ Accept</button>
-              <button class="btn-admin btn-reject" onclick="openRejectModal('<%= order._id %>')">✗ Reject</button>
+              <button class="btn btn-sm btn-gold" onclick="acceptOrder('<%= order._id %>')">✓ Accept</button>
+              <button class="btn btn-sm btn-danger" onclick="openRejectModal('<%= order._id %>')">✗ Reject</button>
             <% } %>
             <% if (['ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY'].includes(order.status)) { %>
-              <select class="status-select" id="statusSel-<%= order._id %>">
+              <select class="status-select" id="statusSel-<%= order._id %>" style="flex:1; min-width:130px;">
                 <% ['PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED'].forEach(function(s) { %>
                   <option value="<%= s %>" <%= order.status === s ? 'selected' : '' %>><%= s.replace(/_/g,' ') %></option>
                 <% }); %>
               </select>
-              <button class="btn-admin btn-status" onclick="updateStatus('<%= order._id %>')">Update</button>
+              <button class="btn btn-sm btn-outline" onclick="updateStatus('<%= order._id %>')">Update</button>
             <% } %>
             <a class="receipt-link" href="/admin/orders/<%= order._id %>/receipt" target="_blank">🖨 Receipt</a>
           </div>
@@ -139,16 +139,17 @@
     </div>
   <% } %>
 </div>
+</div>
 
 <!-- Rejection Modal -->
 <div class="rejection-modal" id="rejectModal">
   <div class="rejection-inner">
-    <h3 style="color:var(--gold);margin-bottom:14px;">Reject Order</h3>
-    <p style="font-size:.88rem;color:#8a7a60;margin-bottom:10px;">Provide a reason for rejection (optional). Customer will be notified.</p>
+    <h3 style="color:var(--admin-gold-light);margin-bottom:14px;">Reject Order</h3>
+    <p style="font-size:.88rem;color:var(--admin-muted);margin-bottom:10px;">Provide a reason for rejection (optional). Customer will be notified.</p>
     <textarea id="rejectReason" placeholder="e.g. Item unavailable, Kitchen closed, etc."></textarea>
     <div style="display:flex;gap:10px;margin-top:14px;">
-      <button class="btn-admin btn-reject" style="flex:1;" onclick="confirmReject()">Confirm Reject</button>
-      <button class="btn-admin" style="flex:1;background:#1a1208;border:1px solid #3a2a10;" onclick="closeRejectModal()">Cancel</button>
+      <button class="btn btn-sm btn-danger" style="flex:1;" onclick="confirmReject()">Confirm Reject</button>
+      <button class="btn btn-sm btn-outline" style="flex:1;" onclick="closeRejectModal()">Cancel</button>
     </div>
   </div>
 </div>
@@ -242,7 +243,7 @@
     if (!rejectOrderId) return;
     const reason = document.getElementById('rejectReason').value.trim();
     try {
-      await apiPost('/api/admin/orders/' + rejectOrderId + '/reject', { reason });
+      await apiPatch('/api/admin/orders/' + rejectOrderId + '/reject', { reason });
       showToast('Order rejected.', 'default');
       closeRejectModal();
       setTimeout(() => window.location.reload(), 800);

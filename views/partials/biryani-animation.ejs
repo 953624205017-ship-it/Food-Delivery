@@ -1,0 +1,310 @@
+<%
+  const animStage = typeof stage !== 'undefined' ? stage : 'WAITING_APPROVAL';
+  const stageMetaMap = {
+    WAITING_APPROVAL: {
+      mode: 'waiting',
+      badge: 'WAITING FOR ADMIN APPROVAL',
+      title: 'Your Delivery Request Has Been Sent!',
+      subtitle: 'We are checking your delivery availability. Please wait a few minutes while our team reviews your request.',
+    },
+    APPROVED: {
+      mode: 'approved',
+      badge: 'DELIVERY APPROVED',
+      title: 'YOUR ORDER IS APPROVED!',
+      subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+    },
+    PLACED: {
+      mode: 'queued',
+      badge: 'ORDER PLACED',
+      title: 'Order Sent to Kitchen!',
+      subtitle: 'Our chefs have received your order and are warming up the brass handi.',
+    },
+    PAYMENT_VERIFICATION_PENDING: {
+      mode: 'queued',
+      badge: 'VERIFYING UPI PAYMENT',
+      title: 'Payment Confirmation Received!',
+      subtitle: 'Our admin team is verifying your UPI transfer while the kitchen gets ready.',
+    },
+    PAID: {
+      mode: 'approved',
+      badge: 'PAYMENT VERIFIED',
+      title: 'YOUR ORDER IS APPROVED!',
+      subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+    },
+    ACCEPTED: {
+      mode: 'approved',
+      badge: 'KITCHEN ACCEPTED',
+      title: 'YOUR ORDER IS APPROVED!',
+      subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+    },
+    PREPARING: {
+      mode: 'cooking',
+      badge: 'CHEF PREPARING',
+      title: 'Cooking Your Chicken Biryani!',
+      subtitle: 'Watch our chef slow-cook fragrant basmati rice, saffron, and spiced chicken inside the traditional vessel.',
+    },
+    READY: {
+      mode: 'ready',
+      badge: 'READY FOR PICKUP',
+      title: 'Freshly Cooked & Ready!',
+      subtitle: 'Your aromatic Chicken Biryani is steaming hot, garnished, and packed for dispatch.',
+    },
+    OUT_FOR_DELIVERY: {
+      mode: 'delivery',
+      badge: 'OUT FOR DELIVERY',
+      title: 'On the Way to You!',
+      subtitle: 'Our delivery partner is bringing your hot Hotel Little Jappan meal right to your doorstep.',
+    },
+    DELIVERED: {
+      mode: 'delivered',
+      badge: 'DELIVERED',
+      title: 'Enjoy Your Meal!',
+      subtitle: 'Thank you for ordering from Hotel Little Jappan. We hope you savor every bite!',
+    },
+  };
+  const currentMeta = stageMetaMap[animStage] || stageMetaMap.WAITING_APPROVAL;
+%>
+
+<div class="biryani-stage-card mode-<%= currentMeta.mode %>" id="biryaniStageCard" data-stage="<%= animStage %>">
+  <div class="biryani-spotlight"></div>
+
+  <!-- Stage Badge & Headings -->
+  <div class="biryani-header">
+    <span class="biryani-stage-pill" id="biryaniStagePill"><%= currentMeta.badge %></span>
+    <h2 class="biryani-stage-title" id="biryaniStageTitle"><%= currentMeta.title %></h2>
+    <p class="biryani-stage-subtitle" id="biryaniStageSubtitle"><%= currentMeta.subtitle %></p>
+  </div>
+
+  <!-- 3D-Style Interactive Visual Stage -->
+  <div class="biryani-scene" aria-hidden="true">
+    <!-- Floating golden embers & aroma sparkles -->
+    <div class="spice-particles">
+      <span class="sp s1"></span>
+      <span class="sp s2"></span>
+      <span class="sp s3"></span>
+      <span class="sp s4"></span>
+      <span class="sp s5"></span>
+      <span class="sp s6"></span>
+    </div>
+
+    <!-- Chef Silhouette Badge (visible during waiting/approved/cooking) -->
+    <div class="chef-presence">
+      <div class="chef-toque">
+        <span class="toque-puff p1"></span>
+        <span class="toque-puff p2"></span>
+        <span class="toque-puff p3"></span>
+        <span class="toque-band"></span>
+      </div>
+      <span class="chef-tag">Master Chef · Live Kitchen</span>
+    </div>
+
+    <!-- Rising Volumetric Steam -->
+    <div class="steam-cluster">
+      <div class="steam-wisp w1"></div>
+      <div class="steam-wisp w2"></div>
+      <div class="steam-wisp w3"></div>
+      <div class="steam-wisp w4"></div>
+      <div class="steam-wisp w5"></div>
+    </div>
+
+    <!-- 3D Perspective Cooking Handi Vessel + Ingredients + Metallic Ladle -->
+    <div class="handi-3d-wrap">
+      <!-- Metallic Stirring Ladle -->
+      <div class="metallic-ladle">
+        <div class="ladle-handle"></div>
+        <div class="ladle-cup"></div>
+      </div>
+
+      <!-- Vessel Rim & Biryani Interior -->
+      <div class="handi-rim">
+        <div class="biryani-bed">
+          <!-- Basmati Rice Layers (white + golden saffron + masala) -->
+          <div class="rice-swirl r1"></div>
+          <div class="rice-swirl r2"></div>
+          <div class="rice-swirl r3"></div>
+          <!-- Chicken Pieces -->
+          <div class="chicken-piece c1"></div>
+          <div class="chicken-piece c2"></div>
+          <div class="chicken-piece c3"></div>
+          <div class="chicken-piece c4"></div>
+          <!-- Saffron & Mint Garnish -->
+          <div class="garnish-leaf g1"></div>
+          <div class="garnish-leaf g2"></div>
+          <div class="garnish-leaf g3"></div>
+          <div class="saffron-strand sf1"></div>
+          <div class="saffron-strand sf2"></div>
+          <div class="saffron-strand sf3"></div>
+          <div class="boiled-egg-half"></div>
+        </div>
+      </div>
+
+      <!-- 3D Copper/Steel Vessel Body & Handles -->
+      <div class="handi-body">
+        <div class="handi-shine"></div>
+        <div class="handi-band"></div>
+        <div class="handi-handle left"></div>
+        <div class="handi-handle right"></div>
+      </div>
+
+      <!-- Glowing Warm Hearth / Flame Base -->
+      <div class="hearth-glow">
+        <span class="flame f1"></span>
+        <span class="flame f2"></span>
+        <span class="flame f3"></span>
+      </div>
+      <div class="vessel-shadow"></div>
+    </div>
+
+    <!-- Out for Delivery Scene (only highlighted during OUT_FOR_DELIVERY) -->
+    <div class="delivery-scene-overlay">
+      <div class="delivery-road">
+        <div class="road-dashes"></div>
+      </div>
+      <div class="delivery-rider">
+        <span class="rider-box">🍲</span>
+        <span class="rider-scooter">🛵💨</span>
+      </div>
+    </div>
+
+    <!-- Delivered Celebration Overlay (only highlighted during DELIVERED) -->
+    <div class="delivered-scene-overlay">
+      <div class="delivered-seal">
+        <span>✨</span>
+      </div>
+      <div class="delivered-caption">Served Hot from Hotel Little Jappan</div>
+    </div>
+  </div>
+
+  <!-- Step Progress Indicator (reflects actual status honestly) -->
+  <div class="cooking-steps-bar" id="cookingStepsBar">
+    <div class="c-step" data-step="approved">
+      <span class="c-dot">1</span>
+      <span class="c-lbl">Approved</span>
+    </div>
+    <div class="c-line"></div>
+    <div class="c-step" data-step="preparing">
+      <span class="c-dot">2</span>
+      <span class="c-lbl">Cooking</span>
+    </div>
+    <div class="c-line"></div>
+    <div class="c-step" data-step="ready">
+      <span class="c-dot">3</span>
+      <span class="c-lbl">Ready</span>
+    </div>
+    <div class="c-line"></div>
+    <div class="c-step" data-step="delivery">
+      <span class="c-dot">4</span>
+      <span class="c-lbl">On the Way</span>
+    </div>
+    <div class="c-line"></div>
+    <div class="c-step" data-step="delivered">
+      <span class="c-dot">5</span>
+      <span class="c-lbl">Delivered</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const STAGE_META = {
+      WAITING_APPROVAL: {
+        mode: 'waiting',
+        stepIndex: 0,
+        badge: 'WAITING FOR ADMIN APPROVAL',
+        title: 'Your Delivery Request Has Been Sent!',
+        subtitle: 'We are checking your delivery availability. Please wait a few minutes while our team reviews your request.',
+      },
+      APPROVED: {
+        mode: 'approved',
+        stepIndex: 1,
+        badge: 'DELIVERY APPROVED',
+        title: 'YOUR ORDER IS APPROVED!',
+        subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+      },
+      PLACED: {
+        mode: 'queued',
+        stepIndex: 1,
+        badge: 'ORDER PLACED',
+        title: 'Order Sent to Kitchen!',
+        subtitle: 'Our chefs have received your order and are warming up the brass handi.',
+      },
+      PAYMENT_VERIFICATION_PENDING: {
+        mode: 'queued',
+        stepIndex: 1,
+        badge: 'VERIFYING UPI PAYMENT',
+        title: 'Payment Confirmation Received!',
+        subtitle: 'Our admin team is verifying your UPI transfer while the kitchen gets ready.',
+      },
+      PAID: {
+        mode: 'approved',
+        stepIndex: 1,
+        badge: 'PAYMENT VERIFIED',
+        title: 'YOUR ORDER IS APPROVED!',
+        subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+      },
+      ACCEPTED: {
+        mode: 'approved',
+        stepIndex: 1,
+        badge: 'KITCHEN ACCEPTED',
+        title: 'YOUR ORDER IS APPROVED!',
+        subtitle: 'Our kitchen is getting ready to prepare your delicious food!',
+      },
+      PREPARING: {
+        mode: 'cooking',
+        stepIndex: 2,
+        badge: 'CHEF PREPARING',
+        title: 'Cooking Your Chicken Biryani!',
+        subtitle: 'Watch our chef slow-cook fragrant basmati rice, saffron, and spiced chicken inside the traditional vessel.',
+      },
+      READY: {
+        mode: 'ready',
+        stepIndex: 3,
+        badge: 'READY FOR PICKUP',
+        title: 'Freshly Cooked & Ready!',
+        subtitle: 'Your aromatic Chicken Biryani is steaming hot, garnished, and packed for dispatch.',
+      },
+      OUT_FOR_DELIVERY: {
+        mode: 'delivery',
+        stepIndex: 4,
+        badge: 'OUT FOR DELIVERY',
+        title: 'On the Way to You!',
+        subtitle: 'Our delivery partner is bringing your hot Hotel Little Jappan meal right to your doorstep.',
+      },
+      DELIVERED: {
+        mode: 'delivered',
+        stepIndex: 5,
+        badge: 'DELIVERED',
+        title: 'Enjoy Your Meal!',
+        subtitle: 'Thank you for ordering from Hotel Little Jappan. We hope you savor every bite!',
+      },
+    };
+
+    function applyBiryaniStage(stage) {
+      const card = document.getElementById('biryaniStageCard');
+      if (!card) return;
+      const meta = STAGE_META[stage] || STAGE_META.WAITING_APPROVAL;
+      card.className = 'biryani-stage-card mode-' + meta.mode;
+      card.setAttribute('data-stage', stage);
+      const pill = document.getElementById('biryaniStagePill');
+      const title = document.getElementById('biryaniStageTitle');
+      const sub = document.getElementById('biryaniStageSubtitle');
+      if (pill) pill.textContent = meta.badge;
+      if (title) title.textContent = meta.title;
+      if (sub) sub.textContent = meta.subtitle;
+
+      const steps = card.querySelectorAll('#cookingStepsBar .c-step');
+      const lines = card.querySelectorAll('#cookingStepsBar .c-line');
+      steps.forEach((step, idx) => {
+        step.classList.toggle('done', idx + 1 <= meta.stepIndex);
+        step.classList.toggle('current', idx + 1 === meta.stepIndex);
+      });
+      lines.forEach((line, idx) => {
+        line.classList.toggle('done', idx + 1 < meta.stepIndex);
+      });
+    }
+
+    window.HLJBiryaniAnim = { setStage: applyBiryaniStage };
+    const card = document.getElementById('biryaniStageCard');
+    if (card) applyBiryaniStage(card.getAttribute('data-stage') || 'WAITING_APPROVAL');
+  })();
+</script>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('../partials/head') %>
+  <link rel="stylesheet" href="/css/admin.css" />
+  <style>
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+    }
+    .req-card {
+      background: #17130f;
+      border: 1.5px solid var(--admin-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .req-card.status-PENDING {
+      border-color: var(--admin-gold);
+      box-shadow: 0 0 24px rgba(201, 162, 75, 0.14);
+    }
+    .req-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid rgba(201, 162, 75, 0.14);
+      padding-bottom: 10px;
+    }
+    .req-meta-block {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .req-meta-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--admin-gold-light);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .req-items-table {
+      width: 100%;
+      font-size: 0.84rem;
+      border-collapse: collapse;
+    }
+    .req-items-table td {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    }
+    .req-items-table tr:last-child td {
+      border-bottom: none;
+    }
+    .req-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    @media (max-width: 600px) {
+      .req-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="admin-body">
+<div id="toast-root"></div>
+<div class="admin-shell">
+  <%- include('partials/sidebar') %>
+  <div class="admin-main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">DELIVERY APPROVAL REQUESTS</h1>
+        <p class="page-subtitle">
+          Review customer delivery addresses & orders before approving checkout. Only approved requests can proceed to payment.
+        </p>
+      </div>
+      <a href="/admin/delivery-requests" class="btn btn-sm btn-outline">↺ Refresh</a>
+    </div>
+
+    <!-- Filter Pills + Search -->
+    <div class="card" style="margin-bottom:20px; padding:16px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div class="filter-pills-bar" style="margin:0;">
+          <a href="/admin/delivery-requests<%= search ? '?search=' + encodeURIComponent(search) : '' %>" class="btn btn-sm <%= !statusFilter ? 'btn-gold' : 'btn-outline' %>">
+            All (<%= counts.all %>)
+          </a>
+          <a href="/admin/delivery-requests?status=PENDING<%= search ? '&search=' + encodeURIComponent(search) : '' %>" class="btn btn-sm <%= statusFilter === 'PENDING' ? 'btn-gold' : 'btn-outline' %>">
+            Pending (<%= counts.pending %>)
+          </a>
+          <a href="/admin/delivery-requests?status=APPROVED<%= search ? '&search=' + encodeURIComponent(search) : '' %>" class="btn btn-sm <%= statusFilter === 'APPROVED' ? 'btn-gold' : 'btn-outline' %>">
+            Approved (<%= counts.approved %>)
+          </a>
+          <a href="/admin/delivery-requests?status=REJECTED<%= search ? '&search=' + encodeURIComponent(search) : '' %>" class="btn btn-sm <%= statusFilter === 'REJECTED' ? 'btn-gold' : 'btn-outline' %>">
+            Rejected (<%= counts.rejected %>)
+          </a>
+        </div>
+
+        <form action="/admin/delivery-requests" method="GET" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <% if (statusFilter) { %>
+            <input type="hidden" name="status" value="<%= statusFilter %>" />
+          <% } %>
+          <input
+            type="text"
+            name="search"
+            value="<%= search %>"
+            placeholder="Search ID, name, mobile, village, PIN..."
+            style="padding:8px 12px; min-width:240px; background:#120e0b; border:1px solid var(--admin-border); color:#fff; border-radius:8px; font-size:0.86rem;"
+          />
+          <button type="submit" class="btn btn-sm btn-gold">Search</button>
+          <% if (search || statusFilter) { %>
+            <a href="/admin/delivery-requests" class="btn btn-sm btn-outline">Reset</a>
+          <% } %>
+        </form>
+      </div>
+    </div>
+
+    <!-- Request Cards -->
+    <% if (!requests || !requests.length) { %>
+      <div class="card" style="text-align:center; padding:54px 20px; color:var(--admin-muted);">
+        <div style="font-size:2.8rem; margin-bottom:10px;">🛵</div>
+        <h3 style="color:#fff; margin-bottom:6px;">No Delivery Requests Found</h3>
+        <p style="margin:0;">New customer delivery eligibility requests will appear here live.</p>
+      </div>
+    <% } else { %>
+      <div class="req-grid">
+        <% requests.forEach(r => { %>
+          <div class="req-card status-<%= r.status %>">
+            <div class="req-card-head">
+              <div>
+                <div style="font-size:1.05rem; font-weight:700; color:var(--admin-gold-light);">#<%= r.requestCode %></div>
+                <div style="font-size:0.78rem; color:var(--admin-muted);">
+                  <%= new Date(r.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) %>
+                </div>
+              </div>
+              <span class="status-pill <%= r.status === 'APPROVED' ? 'status-DELIVERED' : (r.status === 'REJECTED' ? 'status-CANCELLED' : 'status-PLACED') %>">
+                <%= r.status %>
+              </span>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="req-meta-block">
+              <div class="req-meta-label">Customer Details</div>
+              <div><strong><%= r.customerSnapshot?.username || 'Guest' %></strong></div>
+              <div>📞 <%= r.customerSnapshot?.phone || '-' %></div>
+              <% if (r.customerSnapshot?.email) { %>
+                <div>✉️ <%= r.customerSnapshot.email %></div>
+              <% } %>
+            </div>
+
+            <!-- Complete Delivery Address -->
+            <div class="req-meta-block">
+              <div class="req-meta-label">Complete Delivery Address</div>
+              <div><%= r.deliveryAddress.address %></div>
+              <% if (r.deliveryAddress.street) { %>
+                <div><%= r.deliveryAddress.street %></div>
+              <% } %>
+              <div>
+                <strong>Village / Town:</strong> <%= r.deliveryAddress.village %> ·
+                <strong>District:</strong> <%= r.deliveryAddress.district %>
+              </div>
+              <div><strong>PIN Code:</strong> <%= r.deliveryAddress.pincode %></div>
+            </div>
+
+            <!-- Items & Totals -->
+            <div class="req-meta-block">
+              <div class="req-meta-label">Ordered Items & Totals</div>
+              <table class="req-items-table">
+                <tbody>
+                  <% (r.items || []).forEach(item => { %>
+                    <tr>
+                      <td><%= item.name %> × <%= item.quantity %></td>
+                      <td style="text-align:right;">₹<%= Number(item.lineTotal).toFixed(2) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+              <div style="border-top:1px solid rgba(255,255,255,0.08); margin-top:8px; padding-top:8px; font-size:0.82rem;">
+                <div style="display:flex; justify-content:space-between;">
+                  <span>Items Subtotal:</span>
+                  <span>₹<%= Number(r.subtotal).toFixed(2) %></span>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                  <span>Delivery Charge (<%= r.zoneLabel || 'Standard' %>):</span>
+                  <span>₹<%= Number(r.deliveryCharge || 0).toFixed(2) %></span>
+                </div>
+                <% if (r.discount > 0) { %>
+                  <div style="display:flex; justify-content:space-between; color:#4fd47a;">
+                    <span>Discount:</span>
+                    <span>-₹<%= Number(r.discount).toFixed(2) %></span>
+                  </div>
+                <% } %>
+                <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.98rem; color:var(--admin-gold-light); margin-top:4px;">
+                  <span>Final Total (<%= (r.preferredPaymentMethod || 'upi').toUpperCase() %>):</span>
+                  <span>₹<%= Number(r.totalAmount).toFixed(2) %></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Decision Info -->
+            <% if (r.status !== 'PENDING' && r.adminDecision?.decidedAt) { %>
+              <div style="font-size:0.78rem; color:var(--admin-muted); padding:6px 10px; border-radius:8px; background:rgba(255,255,255,0.02);">
+                Decision by <strong><%= r.adminDecision.decidedByUsername || 'Admin' %></strong> on
+                <%= new Date(r.adminDecision.decidedAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) %>
+                <% if (r.status === 'REJECTED' && r.rejectionReason) { %>
+                  <div style="color:#e67373; margin-top:4px;"><strong>Reason:</strong> <%= r.rejectionReason %></div>
+                <% } %>
+              </div>
+            <% } %>
+
+            <!-- Action Buttons -->
+            <div class="req-actions">
+              <% if (r.status === 'PENDING') { %>
+                <button type="button" class="btn btn-sm btn-gold" style="flex:1;" onclick="adminApproveDeliveryRequest('<%= r._id %>', this)">
+                  ACCEPT DELIVERY
+                </button>
+                <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="openAdminRejectRequestModal('<%= r._id %>')">
+                  REJECT DELIVERY
+                </button>
+              <% } else if (r.orderId) { %>
+                <a href="/admin/orders?status=<%= r.orderId.status %>" class="btn btn-sm btn-outline" style="flex:1; text-align:center;">
+                  View Order (#<%= String(r.orderId._id).slice(-6).toUpperCase() %> · <%= r.orderId.status %>)
+                </a>
+                <a href="/admin/kitchen" class="btn btn-sm btn-gold" style="text-align:center;">
+                  Kitchen →
+                </a>
+              <% } else if (r.status === 'APPROVED') { %>
+                <span style="font-size:0.8rem; color:var(--admin-gold-light);">Approved — awaiting customer payment confirmation</span>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<script src="/js/common.js"></script>
+</body>
+</html>

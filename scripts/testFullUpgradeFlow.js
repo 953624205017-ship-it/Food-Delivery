@@ -143,7 +143,7 @@ async function run() {
       },
       status: 'DELIVERED',
       payment: {
-        provider: 'razorpay',
+        provider: 'upi',
         amount: 390,
         status: 'paid',
       },

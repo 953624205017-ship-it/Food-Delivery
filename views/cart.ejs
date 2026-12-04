@@ -5,7 +5,7 @@
 <%- include('partials/header') %>
 
 <div class="container" style="margin-top:28px; margin-bottom:60px;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
     <h1 style="margin:0;">Shopping Cart</h1>
     <a href="/dashboard" class="btn btn-outline" style="padding:8px 16px; font-size:0.85rem;">← Back to Menu</a>
   </div>
@@ -33,9 +33,7 @@
           </button>
         </div>
 
-        <div id="cartItemsList">
-          <!-- Dynamically populated by JS -->
-        </div>
+        <div id="cartItemsList"></div>
       </div>
 
       <!-- Customer Details & Delivery Address -->
@@ -46,29 +44,93 @@
         </div>
         <form id="cartAddressForm">
           <div class="field">
-            <label for="cartAddress">Flat / House No. / Building & Street</label>
-            <input type="text" id="cartAddress" name="address" required placeholder="e.g. 14/B, Main Bazaar Road" />
+            <label for="cartAddress">Flat / House No. / Building & Street *</label>
+            <input
+              type="text"
+              id="cartAddress"
+              name="address"
+              required
+              value="<%= (user.savedAddress && user.savedAddress.address) ? user.savedAddress.address : '' %>"
+              placeholder="e.g. 14/B, Main Bazaar Road"
+            />
           </div>
           <div class="field">
-            <label for="cartStreet">Landmark / Street (Optional)</label>
-            <input type="text" id="cartStreet" name="street" placeholder="e.g. Near Bus Stand" />
+            <label for="cartStreet">Street / Landmark (Optional)</label>
+            <input
+              type="text"
+              id="cartStreet"
+              name="street"
+              value="<%= (user.savedAddress && user.savedAddress.street) ? user.savedAddress.street : '' %>"
+              placeholder="e.g. Near Bus Stand"
+            />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="field">
+              <label for="cartVillage">Village / Town *</label>
+              <input
+                type="text"
+                id="cartVillage"
+                name="village"
+                required
+                value="<%= (user.savedAddress && user.savedAddress.village) ? user.savedAddress.village : '' %>"
+                placeholder="e.g. Alangulam"
+              />
+            </div>
+            <div class="field">
+              <label for="cartDistrict">District *</label>
+              <input
+                type="text"
+                id="cartDistrict"
+                name="district"
+                required
+                placeholder="e.g. Tenkasi"
+              />
+            </div>
           </div>
           <div class="field">
-            <label for="cartVillage">Village / Town</label>
-            <input type="text" id="cartVillage" name="village" required placeholder="e.g. Alangulam" />
+            <label for="cartPincode">PIN Code *</label>
+            <input
+              type="text"
+              id="cartPincode"
+              name="pincode"
+              required
+              maxlength="6"
+              pattern="[0-9]{6}"
+              value="<%= (user.savedAddress && user.savedAddress.pincode) ? user.savedAddress.pincode : '' %>"
+              placeholder="627851"
+            />
           </div>
-          <div class="field">
-            <label for="cartPincode">Pincode</label>
-            <input type="text" id="cartPincode" name="pincode" required maxlength="6" pattern="[0-9]{6}" placeholder="627851" />
+
+          <div class="section-title" style="margin-top:18px;">Preferred Payment Method</div>
+          <div class="payment-methods" style="margin-top:8px;">
+            <label class="payment-option-card selected" id="optCartUpi">
+              <input type="radio" name="cartPaymentMethod" value="upi" checked />
+              <div class="payment-option-info">
+                <div class="payment-option-title">UPI / Google Pay</div>
+                <div class="payment-option-desc">Dynamic QR Code & Mobile UPI Apps (Manual Verification)</div>
+              </div>
+            </label>
+
+            <label class="payment-option-card" id="optCartCod">
+              <input type="radio" name="cartPaymentMethod" value="cod" />
+              <div class="payment-option-info">
+                <div class="payment-option-title">Cash on Delivery (COD)</div>
+                <div class="payment-option-desc">Pay upon receiving your order</div>
+              </div>
+            </label>
           </div>
-          <button type="submit" class="btn btn-outline btn-block" id="cartCheckBtn">
-            Check Delivery & Get Final Quote
+
+          <button type="submit" class="btn btn-gold btn-block" id="cartCheckBtn" style="margin-top:8px;">
+            CHECK DELIVERY ELIGIBILITY
           </button>
+          <p style="font-size:0.78rem; color:var(--muted); text-align:center; margin-top:10px; margin-bottom:0;">
+            Our team reviews your delivery address live before proceeding to checkout.
+          </p>
         </form>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: Order Summary & Checkout -->
+    <!-- RIGHT COLUMN: Order Summary -->
     <div>
       <div class="card" style="padding:22px; position:sticky; top:90px;">
         <div class="section-title">Order Summary</div>
@@ -77,72 +139,18 @@
           <span id="cartSumSubtotal">₹0.00</span>
         </div>
         <div class="summary-row">
-          <span>Delivery Charge</span>
-          <span id="cartSumDelivery">Not calculated</span>
+          <span>Delivery Charges</span>
+          <span style="color:var(--muted); font-size:0.85rem;">Confirmed upon review</span>
         </div>
         <div class="summary-row total">
-          <span>Total Amount</span>
+          <span>Estimated Items Total</span>
           <span id="cartSumTotal">₹0.00</span>
         </div>
 
-        <div id="cartEligibilityBox"></div>
-
-        <div class="section-title" style="margin-top:20px;">Payment Method</div>
-        <div class="payment-methods">
-          <label class="payment-option-card selected" id="optCartUpi">
-            <input type="radio" name="cartPaymentMethod" value="upi" checked />
-            <div class="payment-option-info">
-              <div class="payment-option-title">UPI / Google Pay</div>
-              <div class="payment-option-desc">Direct QR Code & Mobile UPI Apps</div>
-            </div>
-          </label>
-
-          <label class="payment-option-card" id="optCartCod">
-            <input type="radio" name="cartPaymentMethod" value="cod" />
-            <div class="payment-option-info">
-              <div class="payment-option-title">Cash on Delivery</div>
-              <div class="payment-option-desc">Pay upon receiving your order</div>
-            </div>
-          </label>
+        <div style="margin-top:16px; padding:14px; border-radius:10px; background:rgba(201,162,75,0.08); border:1px solid rgba(201,162,75,0.3); font-size:0.84rem; color:var(--ink); line-height:1.5;">
+          <strong style="color:#8a6a1f; display:block; margin-bottom:4px;">Admin-Approved Delivery</strong>
+          Enter your complete address and click <strong>CHECK DELIVERY ELIGIBILITY</strong>. Once our team approves your request, you can complete payment via UPI / Google Pay or Cash on Delivery.
         </div>
-
-        <!-- UPI payment details box (shown when UPI is selected) -->
-        <div id="cartUpiBox" style="display:none; margin:14px 0; padding:16px; border:1.5px solid var(--gold); border-radius:12px; background:rgba(201,162,75,0.06); text-align:center;">
-          <div id="cartUpiLoading" style="display:none; color:var(--muted); font-size:0.9rem; padding:12px;">Generating UPI payment QR...</div>
-          <div id="cartUpiError" style="display:none; color:var(--danger); font-size:0.88rem; padding:8px;"></div>
-          <div id="cartUpiContent" style="display:none;">
-            <div style="font-size:0.85rem; color:var(--muted); margin-bottom:2px;">Payment Amount</div>
-            <div id="cartUpiAmount" style="font-family:var(--font-display); font-size:1.4rem; color:var(--gold); font-weight:700; margin-bottom:10px;">₹0.00</div>
-
-            <div style="display:inline-block; padding:8px; background:#fff; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.08); margin:4px auto 10px;">
-              <img id="cartUpiQrImg" src="" alt="UPI QR Code" style="width:190px; height:190px; display:block; margin:0 auto;" />
-            </div>
-
-            <div style="margin:6px 0 12px; font-size:0.88rem;">
-              <span style="color:var(--muted);">UPI ID: </span>
-              <strong id="cartUpiIdText" style="letter-spacing:0.02em; user-select:all;"></strong>
-            </div>
-
-            <a id="cartUpiAppBtn" href="#" class="btn btn-block" style="background:#241d14; color:var(--gold-light); margin-bottom:6px; padding:11px 16px; font-size:0.92rem;">
-              Pay using UPI App
-            </a>
-            <p style="font-size:0.75rem; color:var(--muted); margin:0 0 16px;">
-              (Opens Google Pay, PhonePe, Paytm, BHIM, or any UPI app)
-            </p>
-
-            <div style="border-top:1px dashed rgba(201,162,75,0.3); padding-top:14px;">
-              <p style="font-weight:600; font-size:0.9rem; margin-bottom:8px;">Have you completed the UPI transfer?</p>
-              <button type="button" class="btn btn-gold btn-block" id="cartUpiPaidBtn">I Have Paid</button>
-            </div>
-          </div>
-        </div>
-
-        <button class="btn btn-gold btn-block" id="cartPayBtn" disabled style="margin-top:14px;">
-          Verify Address to Continue
-        </button>
-        <p id="cartPaymentHint" style="font-size:0.78rem; color:var(--muted); text-align:center; margin-top:10px;">
-          Enter your delivery address and check eligibility to complete payment.
-        </p>
       </div>
     </div>
   </div>
@@ -150,10 +158,9 @@
 
 <script src="/js/common.js"></script>
 <script>
-  let currentOrderId = null;
-  let eligible = false;
   let selectedMethod = 'upi';
   let isSubmitting = false;
+  let idempotencyKey = 'hlj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
 
   const emptyCartView = document.getElementById('emptyCartView');
   const cartLayout = document.getElementById('cartLayout');
@@ -162,24 +169,18 @@
   const cartAddressForm = document.getElementById('cartAddressForm');
   const cartCheckBtn = document.getElementById('cartCheckBtn');
   const cartSumSubtotal = document.getElementById('cartSumSubtotal');
-  const cartSumDelivery = document.getElementById('cartSumDelivery');
   const cartSumTotal = document.getElementById('cartSumTotal');
-  const cartEligibilityBox = document.getElementById('cartEligibilityBox');
-  const cartPayBtn = document.getElementById('cartPayBtn');
-  const cartPaymentHint = document.getElementById('cartPaymentHint');
-
   const optUpi = document.getElementById('optCartUpi');
   const optCod = document.getElementById('optCartCod');
 
-  const upiBox = document.getElementById('cartUpiBox');
-  const upiLoading = document.getElementById('cartUpiLoading');
-  const upiError = document.getElementById('cartUpiError');
-  const upiContent = document.getElementById('cartUpiContent');
-  const upiAmount = document.getElementById('cartUpiAmount');
-  const upiQrImg = document.getElementById('cartUpiQrImg');
-  const upiIdText = document.getElementById('cartUpiIdText');
-  const upiAppBtn = document.getElementById('cartUpiAppBtn');
-  const upiPaidBtn = document.getElementById('cartUpiPaidBtn');
+  function resetIdempotencyKey() {
+    idempotencyKey = 'hlj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    return String(text).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
 
   function renderCart() {
     const items = window.HLJCart ? window.HLJCart.getCart() : [];
@@ -197,21 +198,21 @@
       const lineTotal = (item.price || 0) * (item.quantity || 1);
       subtotal += lineTotal;
       return `
-        <div style="display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid rgba(36,29,20,0.06);" data-id="${item.foodId}">
-          <img src="${item.image || '/images/food-placeholder.svg'}" alt="${item.name}" style="width:64px; height:64px; object-fit:cover; border-radius:8px;" />
-          <div style="flex:1;">
+        <div style="display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid rgba(36,29,20,0.06);" data-id="${escapeHtml(item.foodId)}">
+          <img src="${escapeHtml(item.image || '/images/food-placeholder.svg')}" alt="${escapeHtml(item.name)}" style="width:60px; height:60px; object-fit:cover; border-radius:8px;" />
+          <div style="flex:1; min-width:0;">
             <div style="font-weight:700; font-size:0.95rem; margin-bottom:2px;">${escapeHtml(item.name)}</div>
             <div style="color:var(--muted); font-size:0.82rem;">₹${item.price} each</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" class="qty-btn" onclick="modifyQty('${item.foodId}', ${item.quantity - 1})">−</button>
+            <button type="button" class="qty-btn" onclick="modifyQty('${escapeHtml(item.foodId)}', ${item.quantity - 1})">−</button>
             <span style="font-weight:700; min-width:20px; text-align:center;">${item.quantity}</span>
-            <button type="button" class="qty-btn" onclick="modifyQty('${item.foodId}', ${item.quantity + 1})">+</button>
+            <button type="button" class="qty-btn" onclick="modifyQty('${escapeHtml(item.foodId)}', ${item.quantity + 1})">+</button>
           </div>
-          <div style="font-weight:700; min-width:70px; text-align:right; font-size:0.95rem;">
+          <div style="font-weight:700; min-width:68px; text-align:right; font-size:0.95rem;">
             ₹${lineTotal.toFixed(2)}
           </div>
-          <button type="button" onclick="removeItem('${item.foodId}')" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:1.1rem; padding:4px;" title="Remove dish">
+          <button type="button" onclick="removeItem('${escapeHtml(item.foodId)}')" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:1.1rem; padding:4px;" title="Remove dish">
             🗑️
           </button>
         </div>
@@ -219,20 +220,13 @@
     }).join('');
 
     cartSumSubtotal.textContent = `₹${subtotal.toFixed(2)}`;
-    if (!eligible) {
-      cartSumTotal.textContent = `₹${subtotal.toFixed(2)}`;
-    }
-  }
-
-  function escapeHtml(text) {
-    if (!text) return '';
-    return text.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    cartSumTotal.textContent = `₹${subtotal.toFixed(2)}`;
   }
 
   window.modifyQty = function (foodId, newQty) {
     if (window.HLJCart) {
       window.HLJCart.updateQuantity(foodId, newQty);
-      invalidateQuote();
+      resetIdempotencyKey();
       renderCart();
     }
   };
@@ -240,7 +234,7 @@
   window.removeItem = function (foodId) {
     if (window.HLJCart) {
       window.HLJCart.removeFromCart(foodId);
-      invalidateQuote();
+      resetIdempotencyKey();
       renderCart();
     }
   };
@@ -249,68 +243,47 @@
     if (confirm('Are you sure you want to clear your cart?')) {
       if (window.HLJCart) {
         window.HLJCart.clearCart();
-        invalidateQuote();
+        resetIdempotencyKey();
         renderCart();
       }
     }
   });
 
-  function invalidateQuote() {
-    eligible = false;
-    currentOrderId = null;
-    cartPayBtn.disabled = true;
-    cartPayBtn.textContent = 'Verify Address to Continue';
-    cartSumDelivery.textContent = 'Not calculated';
-    cartEligibilityBox.innerHTML = '';
-    upiBox.style.display = 'none';
-  }
-
-  // Payment Method Selection
   function updatePaymentMethod(method) {
-    selectedMethod = method;
+    selectedMethod = method === 'cod' ? 'cod' : 'upi';
     [optUpi, optCod].forEach((el) => el.classList.remove('selected'));
-
-    if (method === 'upi') {
+    if (selectedMethod === 'upi') {
       optUpi.classList.add('selected');
       optUpi.querySelector('input').checked = true;
-      cartPayBtn.style.display = 'none';
-      cartPaymentHint.textContent = 'Scan QR code or use installed UPI app.';
-      if (eligible) {
-        loadUpiDetails();
-      } else {
-        upiBox.style.display = 'none';
-      }
     } else {
-      // COD
       optCod.classList.add('selected');
       optCod.querySelector('input').checked = true;
-      upiBox.style.display = 'none';
-      cartPayBtn.style.display = 'block';
-      cartPayBtn.textContent = eligible ? 'Place Order with Cash on Delivery' : 'Verify Address to Continue';
-      cartPaymentHint.textContent = 'Pay with cash when your food is delivered.';
     }
+    resetIdempotencyKey();
   }
 
   optUpi.addEventListener('click', (e) => { e.preventDefault(); updatePaymentMethod('upi'); });
   optCod.addEventListener('click', (e) => { e.preventDefault(); updatePaymentMethod('cod'); });
 
-  ['cartAddress', 'cartStreet', 'cartVillage', 'cartPincode'].forEach((id) => {
+  ['cartAddress', 'cartStreet', 'cartVillage', 'cartDistrict', 'cartPincode'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('input', invalidateQuote);
+    if (el) el.addEventListener('input', resetIdempotencyKey);
   });
 
-  // Check Address & Quote
+  // Submit Delivery Eligibility Request
   cartAddressForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const cartItems = window.HLJCart ? window.HLJCart.getCart() : [];
     if (!cartItems.length) {
       showToast('Your cart is empty!', 'error');
       return;
     }
 
+    isSubmitting = true;
     cartCheckBtn.disabled = true;
-    cartCheckBtn.textContent = 'Checking Delivery...';
-    invalidateQuote();
+    cartCheckBtn.textContent = 'Submitting Request...';
 
     const items = cartItems.map((i) => ({ foodId: i.foodId, quantity: i.quantity }));
     const body = {
@@ -318,131 +291,26 @@
       address: document.getElementById('cartAddress').value.trim(),
       street: document.getElementById('cartStreet').value.trim(),
       village: document.getElementById('cartVillage').value.trim(),
+      district: document.getElementById('cartDistrict').value.trim(),
       pincode: document.getElementById('cartPincode').value.trim(),
+      preferredPaymentMethod: selectedMethod,
+      idempotencyKey,
     };
 
     try {
-      const data = await apiPost('/api/orders/quote', body);
-      cartSumSubtotal.textContent = `₹${data.subtotal.toFixed(2)}`;
-      cartSumDelivery.textContent = `₹${data.deliveryCharge.toFixed(2)} (${data.zoneLabel})`;
-      cartSumTotal.textContent = `₹${data.totalAmount.toFixed(2)}`;
-
-      if (data.eligible) {
-        eligible = true;
-        cartEligibilityBox.innerHTML = `<div class="eligibility-box ok" style="padding:10px 14px; background:rgba(63,143,95,0.12); color:#246f43; border-radius:8px; margin:12px 0; font-size:0.86rem;">✓ Delivery available (${data.zoneLabel}). Distance: ${data.distanceKm} KM.</div>`;
-        cartPayBtn.disabled = false;
-        updatePaymentMethod(selectedMethod);
-        if (selectedMethod === 'upi') {
-          loadUpiDetails();
-        }
-      } else {
-        cartEligibilityBox.innerHTML = `<div class="eligibility-box bad" style="padding:10px 14px; background:rgba(177,75,62,0.12); color:#8f2d22; border-radius:8px; margin:12px 0; font-size:0.86rem;">${data.reason}</div>`;
-        cartPayBtn.disabled = true;
-        upiBox.style.display = 'none';
-      }
+      const data = await apiPost('/api/delivery-requests', body);
+      showToast('Delivery request submitted! Redirecting to status tracker...', 'success');
+      window.location.href = data.redirect || `/delivery-request/${data.requestId}`;
     } catch (err) {
-      showToast(err.message, 'error');
-      cartEligibilityBox.innerHTML = `<div class="eligibility-box bad" style="padding:10px 14px; background:rgba(177,75,62,0.12); color:#8f2d22; border-radius:8px; margin:12px 0; font-size:0.86rem;">${err.message}</div>`;
-    } finally {
+      showToast(err.message || 'Unable to submit delivery request.', 'error');
+      isSubmitting = false;
       cartCheckBtn.disabled = false;
-      cartCheckBtn.textContent = 'Check Delivery & Get Final Quote';
+      cartCheckBtn.textContent = 'CHECK DELIVERY ELIGIBILITY';
     }
   });
 
-  async function ensureOrderCreated() {
-    if (currentOrderId) return currentOrderId;
-    const cartItems = window.HLJCart ? window.HLJCart.getCart() : [];
-    const items = cartItems.map((i) => ({ foodId: i.foodId, quantity: i.quantity }));
-    const body = {
-      items,
-      address: document.getElementById('cartAddress').value.trim(),
-      street: document.getElementById('cartStreet').value.trim(),
-      village: document.getElementById('cartVillage').value.trim(),
-      pincode: document.getElementById('cartPincode').value.trim(),
-    };
-    const orderData = await apiPost('/api/orders/create', body);
-    currentOrderId = orderData.orderId;
-    return currentOrderId;
-  }
-
-  // Load UPI QR & App Links
-  async function loadUpiDetails() {
-    upiBox.style.display = 'block';
-    upiLoading.style.display = 'block';
-    upiError.style.display = 'none';
-    upiContent.style.display = 'none';
-
-    try {
-      const orderId = await ensureOrderCreated();
-      const data = await apiGet(`/api/payment/upi/details?orderId=${orderId}`);
-
-      upiLoading.style.display = 'none';
-      upiContent.style.display = 'block';
-      upiAmount.textContent = `₹${data.amount.toFixed(2)}`;
-      upiQrImg.src = data.qrCodeDataUrl;
-      upiIdText.textContent = data.upiId;
-      upiAppBtn.href = data.upiUri;
-    } catch (err) {
-      upiLoading.style.display = 'none';
-      upiError.style.display = 'block';
-      upiError.textContent = err.message || 'Failed to generate UPI QR code.';
-    }
-  }
-
-  // UPI Manual Confirmation
-  upiPaidBtn.addEventListener('click', async () => {
-    if (!eligible || isSubmitting) return;
-    isSubmitting = true;
-    upiPaidBtn.disabled = true;
-    upiPaidBtn.textContent = 'Confirming Payment...';
-
-    try {
-      const orderId = await ensureOrderCreated();
-      const data = await apiPost('/api/payment/upi/confirm', { orderId });
-      upiPaidBtn.textContent = 'Payment Submitted';
-      if (window.HLJCart) window.HLJCart.clearCart();
-      showToast('UPI payment submitted! Awaiting kitchen verification.', 'success');
-      setTimeout(() => {
-        window.location.href = data.redirect || `/order/${orderId}/confirmation`;
-      }, 700);
-    } catch (err) {
-      showToast(err.message, 'error');
-      isSubmitting = false;
-      upiPaidBtn.disabled = false;
-      upiPaidBtn.textContent = 'I Have Paid';
-    }
-  });
-
-  // Action button for COD only (UPI has its own button, online payment removed)
-  cartPayBtn.addEventListener('click', async () => {
-    if (!eligible || isSubmitting) return;
-    isSubmitting = true;
-    cartPayBtn.disabled = true;
-    cartPayBtn.textContent = 'Placing Order...';
-
-    try {
-      const orderId = await ensureOrderCreated();
-
-      // COD
-      const codData = await apiPost('/api/payment/cod', { orderId });
-      cartPayBtn.textContent = 'Order Placed Successfully';
-      if (window.HLJCart) window.HLJCart.clearCart();
-      showToast('Order placed successfully with Cash on Delivery!', 'success');
-      setTimeout(() => {
-        window.location.href = codData.redirect || `/order/${orderId}/confirmation`;
-      }, 700);
-    } catch (err) {
-      showToast(err.message, 'error');
-      isSubmitting = false;
-      cartPayBtn.disabled = false;
-      cartPayBtn.textContent = 'Place Order with Cash on Delivery';
-    }
-  });
-
-  // Render on initial page load
   renderCart();
   window.addEventListener('cart:updated', renderCart);
 </script>
 </body>
 </html>
-

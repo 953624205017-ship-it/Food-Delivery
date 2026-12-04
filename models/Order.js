@@ -17,11 +17,10 @@ const addressSnapshotSchema = new mongoose.Schema(
     address: String,
     street: String,
     village: String,
-    pincode: String,
-    latitude: Number,
-    longitude: Number,
-    formattedAddress: String,
     district: String,
+    pincode: String,
+    landmark: String,
+    formattedAddress: String,
   },
   { _id: false }
 );
@@ -29,9 +28,7 @@ const addressSnapshotSchema = new mongoose.Schema(
 const paymentSchema = new mongoose.Schema(
   {
     provider: { type: String, default: 'cod' },
-    razorpayOrderId: String,
-    razorpayPaymentId: String,
-    razorpaySignature: String,
+    transactionRef: String,
     amount: Number,
     status: {
       type: String,
@@ -46,12 +43,14 @@ const paymentSchema = new mongoose.Schema(
 const orderSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    deliveryRequest: { type: mongoose.Schema.Types.ObjectId, ref: 'DeliveryRequest', default: null },
     items: { type: [orderItemSchema], required: true },
     subtotal: { type: Number, required: true },
+    deliveryCharge: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
     totalAmount: { type: Number, required: true },
 
     deliveryAddress: { type: addressSnapshotSchema, required: true },
-    distanceKm: { type: Number },
     eligibilityZoneLabel: { type: String },
 
     payment: { type: paymentSchema, default: () => ({}) },
@@ -82,5 +81,6 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1 });
+orderSchema.index({ deliveryRequest: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('Order', orderSchema);

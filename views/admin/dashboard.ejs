@@ -44,6 +44,36 @@
       </form>
     </div>
 
+    <!-- Live Pending Delivery Approval Requests Alert -->
+    <% if (typeof pendingRequests !== 'undefined' && pendingRequests && pendingRequests.length > 0) { %>
+      <div class="card" style="margin-bottom:22px; border:1.5px solid var(--admin-gold); background:linear-gradient(135deg, rgba(201,162,75,0.12) 0%, rgba(23,19,15,0.95) 100%);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 class="section-title" style="margin:0;"><span>🛎️</span> Pending Delivery Approval Requests (<%= stats.pendingDeliveryRequestsCount || pendingRequests.length %>)</h3>
+          <a href="/admin/delivery-requests?status=PENDING" class="btn btn-sm btn-gold">Manage All Requests →</a>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <% pendingRequests.forEach(reqItem => { %>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 14px; border-radius:10px; background:rgba(18,14,11,0.85); border:1px solid var(--admin-border);">
+              <div>
+                <strong style="color:var(--admin-gold-light);">#<%= reqItem.requestCode %></strong>
+                <span style="margin-left:8px; font-weight:600;"><%= reqItem.customerSnapshot?.username %> (<%= reqItem.customerSnapshot?.phone %>)</span>
+                <div style="font-size:0.83rem; color:var(--admin-muted); margin-top:3px;">
+                  📍 <%= reqItem.deliveryAddress.address %>, <%= reqItem.deliveryAddress.village %>, <%= reqItem.deliveryAddress.district %> — <%= reqItem.deliveryAddress.pincode %>
+                </div>
+                <div style="font-size:0.83rem; margin-top:2px;">
+                  <%= reqItem.items.map(i => `${i.name} × ${i.quantity}`).join(', ') %> · <strong>₹<%= Number(reqItem.totalAmount).toFixed(2) %></strong> (<%= (reqItem.preferredPaymentMethod || 'upi').toUpperCase() %>)
+                </div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-sm btn-gold" onclick="adminApproveDeliveryRequest('<%= reqItem._id %>', this)">ACCEPT DELIVERY</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="openAdminRejectRequestModal('<%= reqItem._id %>')">REJECT DELIVERY</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+
     <!-- Analytics KPI Cards -->
     <div class="analytics-grid">
       <div class="analytics-card gold">
@@ -107,7 +137,7 @@
           <% const pct = Math.round((day.sales / maxChartSales) * 100); %>
           <div class="chart-col">
             <div class="chart-val"><%= day.sales > 0 ? '₹' + Math.round(day.sales) : '' %></div>
-            <div class="chart-bar" style="height: <%= Math.max(4, pct) %>%;" title="<%= day.date %>: ₹<%= day.sales %> (<%= day.orders %> orders)"></div>
+            <div class="chart-bar" data-height="<%= Math.max(4, pct) %>" title="<%= day.date %>: ₹<%= day.sales %> (<%= day.orders %> orders)"></div>
             <div class="chart-label"><%= day.label %></div>
           </div>
         <% }) %>
@@ -150,6 +180,10 @@
       <div class="card">
         <h3 class="section-title"><span>⚡</span> Quick Operations</h3>
         <div style="display:flex; flex-direction:column; gap:10px;">
+          <a href="/admin/delivery-requests?status=PENDING" class="btn btn-outline btn-block" style="text-align:left; display:flex; justify-content:space-between; align-items:center;">
+            <span>Delivery Approval Requests</span>
+            <strong id="dashPendingReqCount" style="color:var(--admin-gold-light);"><%= typeof stats.pendingDeliveryRequestsCount !== 'undefined' ? stats.pendingDeliveryRequestsCount : 0 %></strong>
+          </a>
           <a href="/admin/orders?status=PENDING_PAYMENT" class="btn btn-outline btn-block" style="text-align:left; display:flex; justify-content:space-between; align-items:center;">
             <span>Review Pending Orders</span>
             <strong style="color:var(--admin-warning-light);"><%= stats.pendingOrdersCount %></strong>
@@ -211,7 +245,7 @@
                     <span style="font-size:0.75rem; text-transform:uppercase; font-weight:700;">
                       <%= o.payment?.provider || 'none' %>
                     </span><br/>
-                    <small style="color:<%= o.payment?.status === 'paid' ? 'var(--admin-success-light)' : 'var(--admin-muted)' %>; font-weight:600;">
+                    <small class="admin-pay-status <%= o.payment?.status === 'paid' ? 'is-paid' : 'is-unpaid' %>">
                       <%= o.payment?.status?.toUpperCase() || 'UNPAID' %>
                     </small>
                   </td>
@@ -231,5 +265,10 @@
 </div>
 
 <script src="/js/common.js"></script>
+<script>
+  document.querySelectorAll('.chart-bar[data-height]').forEach((bar) => {
+    bar.style.height = bar.dataset.height + '%';
+  });
+</script>
 </body>
 </html>

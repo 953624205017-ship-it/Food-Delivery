@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><%- include('partials/head') %></head>
+<body>
+<%- include('partials/header') %>
+
+<div class="container" style="margin-top:28px; margin-bottom:60px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+    <div>
+      <span class="status-pill status-DELIVERED" style="display:inline-block; margin-bottom:6px;">✓ DELIVERY APPROVED · #<%= deliveryRequest.requestCode %></span>
+      <h1 style="margin:0;">Complete Your Order</h1>
+    </div>
+    <a href="/delivery-request/<%= deliveryRequest._id %>" class="btn btn-outline btn-sm">← Back to Request</a>
+  </div>
+
+  <div class="order-layout">
+    <!-- LEFT: Locked Items & Approved Delivery Address -->
+    <div>
+      <div class="card" style="padding:22px; margin-bottom:20px;">
+        <div class="section-title">Approved Items</div>
+        <% deliveryRequest.items.forEach(item => { %>
+          <div style="display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(36,29,20,0.06);">
+            <img src="<%= item.image || '/images/food-placeholder.svg' %>" alt="<%= item.name %>" style="width:54px; height:54px; object-fit:cover; border-radius:8px;" />
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:0.95rem;"><%= item.name %></div>
+              <div style="font-size:0.82rem; color:var(--muted);">Qty: <%= item.quantity %> × ₹<%= item.unitPrice %></div>
+            </div>
+            <div style="font-weight:700;">₹<%= item.lineTotal.toFixed(2) %></div>
+          </div>
+        <% }) %>
+      </div>
+
+      <div class="card" style="padding:22px;">
+        <div class="section-title">Approved Delivery Address</div>
+        <p style="margin:0 0 6px; font-weight:600;"><%= deliveryRequest.customerSnapshot.username %> (<%= deliveryRequest.customerSnapshot.phone %>)</p>
+        <p style="margin:0; color:var(--muted); font-size:0.9rem; line-height:1.5;">
+          <%= deliveryRequest.deliveryAddress.address %><br/>
+          <% if (deliveryRequest.deliveryAddress.street) { %><%= deliveryRequest.deliveryAddress.street %><br/><% } %>
+          <%= deliveryRequest.deliveryAddress.village %>, <%= deliveryRequest.deliveryAddress.district %> — <strong><%= deliveryRequest.deliveryAddress.pincode %></strong>
+        </p>
+      </div>
+    </div>
+
+    <!-- RIGHT: Order Summary & Final Payment -->
+    <div>
+      <div class="card" style="padding:22px; position:sticky; top:90px;">
+        <div class="section-title">Order Summary</div>
+        <div class="summary-row">
+          <span>Items Subtotal</span>
+          <span>₹<%= deliveryRequest.subtotal.toFixed(2) %></span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery Charges (<%= deliveryRequest.zoneLabel || 'Standard' %>)</span>
+          <span>₹<%= deliveryRequest.deliveryCharge.toFixed(2) %></span>
+        </div>
+        <% if (deliveryRequest.discount > 0) { %>
+          <div class="summary-row" style="color:var(--success);">
+            <span>Discount</span>
+            <span>−₹<%= deliveryRequest.discount.toFixed(2) %></span>
+          </div>
+        <% } %>
+        <div class="summary-row total">
+          <span>Final Total</span>
+          <span>₹<%= deliveryRequest.totalAmount.toFixed(2) %></span>
+        </div>
+
+        <div class="section-title" style="margin-top:20px;">Select Payment Method</div>
+        <div class="payment-methods">
+          <label class="payment-option-card <%= deliveryRequest.preferredPaymentMethod !== 'cod' ? 'selected' : '' %>" id="optCheckoutUpi">
+            <input type="radio" name="checkoutPaymentMethod" value="upi" <%= deliveryRequest.preferredPaymentMethod !== 'cod' ? 'checked' : '' %> />
+            <div class="payment-option-info">
+              <div class="payment-option-title">UPI / Google Pay</div>
+              <div class="payment-option-desc">Pay via Dynamic QR Code or UPI App</div>
+            </div>
+          </label>
+
+          <label class="payment-option-card <%= deliveryRequest.preferredPaymentMethod === 'cod' ? 'selected' : '' %>" id="optCheckoutCod">
+            <input type="radio" name="checkoutPaymentMethod" value="cod" <%= deliveryRequest.preferredPaymentMethod === 'cod' ? 'checked' : '' %> />
+            <div class="payment-option-info">
+              <div class="payment-option-title">Cash on Delivery (COD)</div>
+              <div class="payment-option-desc">Pay when your food is delivered</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Reusable UPI Widget -->
+        <%- include('partials/upi-payment-widget') %>
+
+        <button class="btn btn-gold btn-block" id="placeCodBtn" style="display:none; margin-top:14px;">
+          Place Order with Cash on Delivery
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/common.js"></script>
+<script>
+  const REQUEST_ID = "<%= deliveryRequest._id %>";
+  let currentOrderId = "<%= existingOrderId || '' %>" || null;
+  let selectedMethod = "<%= deliveryRequest.preferredPaymentMethod === 'cod' ? 'cod' : 'upi' %>";
+  let isSubmitting = false;
+
+  const optUpi = document.getElementById('optCheckoutUpi');
+  const optCod = document.getElementById('optCheckoutCod');
+  const placeCodBtn = document.getElementById('placeCodBtn');
+  const upiBox = document.getElementById('upiBox');
+  const upiLoading = document.getElementById('upiLoading');
+  const upiError = document.getElementById('upiError');
+  const upiErrorText = document.getElementById('upiErrorText');
+  const upiContent = document.getElementById('upiContent');
+  const upiAmount = document.getElementById('upiAmount');
+  const upiInstAmount = document.getElementById('upiInstAmount');
+  const upiMerchantName = document.getElementById('upiMerchantName');
+  const upiOrderRef = document.getElementById('upiOrderRef');
+  const upiQrImg = document.getElementById('upiQrImg');
+  const upiIdText = document.getElementById('upiIdText');
+  const upiAppBtn = document.getElementById('upiAppBtn');
+  const upiPaidBtn = document.getElementById('upiPaidBtn');
+
+  async function ensureOrderCreated() {
+    if (currentOrderId) return currentOrderId;
+    const orderData = await apiPost('/api/orders/create-from-request', {
+      requestId: REQUEST_ID,
+      paymentMethod: selectedMethod,
+    });
+    if (orderData.alreadyPlaced && orderData.redirect) {
+      window.location.href = orderData.redirect;
+      throw new Error('This order has already been placed. Redirecting...');
+    }
+    currentOrderId = orderData.orderId;
+    return currentOrderId;
+  }
+
+  async function loadUpiDetails() {
+    upiBox.style.display = 'block';
+    upiLoading.style.display = 'block';
+    upiError.style.display = 'none';
+    upiContent.style.display = 'none';
+
+    try {
+      const orderId = await ensureOrderCreated();
+      const data = await apiGet(`/api/payment/upi/details?orderId=${encodeURIComponent(orderId)}`);
+
+      if (!data.success || !data.upiAvailable) {
+        throw new Error(data.message || 'UPI payment is currently unavailable.');
+      }
+
+      upiLoading.style.display = 'none';
+      upiContent.style.display = 'block';
+      const formattedAmt = `₹${Number(data.amount).toFixed(2)}`;
+      upiAmount.textContent = formattedAmt;
+      if (upiInstAmount) upiInstAmount.textContent = formattedAmt;
+      if (upiMerchantName) upiMerchantName.textContent = data.upiName || 'HOTEL LITTLE JAPPAN';
+      if (upiOrderRef) upiOrderRef.textContent = data.orderRef || orderId.slice(-8).toUpperCase();
+      upiQrImg.src = data.qrCodeDataUrl || data.qrCode;
+      upiIdText.textContent = data.upiId;
+      upiAppBtn.href = data.upiUri;
+    } catch (err) {
+      upiLoading.style.display = 'none';
+      upiError.style.display = 'block';
+      if (upiErrorText) upiErrorText.textContent = err.message || 'Unable to load UPI QR code.';
+      showToast(err.message || 'Unable to load UPI QR code.', 'error');
+    }
+  }
+
+  function updatePaymentMethod(method) {
+    selectedMethod = method === 'cod' ? 'cod' : 'upi';
+    [optUpi, optCod].forEach((el) => el.classList.remove('selected'));
+
+    if (selectedMethod === 'upi') {
+      optUpi.classList.add('selected');
+      optUpi.querySelector('input').checked = true;
+      placeCodBtn.style.display = 'none';
+      loadUpiDetails();
+    } else {
+      optCod.classList.add('selected');
+      optCod.querySelector('input').checked = true;
+      upiBox.style.display = 'none';
+      placeCodBtn.style.display = 'block';
+    }
+  }
+
+  optUpi.addEventListener('click', (e) => { e.preventDefault(); updatePaymentMethod('upi'); });
+  optCod.addEventListener('click', (e) => { e.preventDefault(); updatePaymentMethod('cod'); });
+
+  // Confirm UPI transfer (pending admin verification)
+  upiPaidBtn.addEventListener('click', async () => {
+    if (isSubmitting) return;
+    isSubmitting = true;
+    upiPaidBtn.disabled = true;
+    upiPaidBtn.textContent = 'Submitting Confirmation...';
+
+    try {
+      const orderId = await ensureOrderCreated();
+      const txRef = (document.getElementById('upiTxRefInput')?.value || '').trim();
+      const data = await apiPost('/api/payment/upi/confirm', { orderId, transactionRef: txRef });
+      if (window.HLJCart) window.HLJCart.clearCart();
+      showToast('UPI transfer submitted! Awaiting admin verification.', 'success');
+      window.location.href = data.redirect || `/order/${orderId}/confirmation`;
+    } catch (err) {
+      showToast(err.message, 'error');
+      isSubmitting = false;
+      upiPaidBtn.disabled = false;
+      upiPaidBtn.textContent = '✓ I Have Paid';
+    }
+  });
+
+  // Confirm COD order
+  placeCodBtn.addEventListener('click', async () => {
+    if (isSubmitting) return;
+    isSubmitting = true;
+    placeCodBtn.disabled = true;
+    placeCodBtn.textContent = 'Placing Order...';
+
+    try {
+      const orderId = await ensureOrderCreated();
+      const data = await apiPost('/api/payment/cod', { orderId });
+      if (window.HLJCart) window.HLJCart.clearCart();
+      showToast('Order placed successfully with Cash on Delivery!', 'success');
+      window.location.href = data.redirect || `/order/${orderId}/confirmation`;
+    } catch (err) {
+      showToast(err.message, 'error');
+      isSubmitting = false;
+      placeCodBtn.disabled = false;
+      placeCodBtn.textContent = 'Place Order with Cash on Delivery';
+    }
+  });
+
+  // Initialize selected method on load
+  updatePaymentMethod(selectedMethod);
+</script>
+</body>
+</html>

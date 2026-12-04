@@ -101,8 +101,8 @@ function streamBillPdf(order, user, res) {
     }
     doc.text(isPaid ? `Total Paid: Rs.${order.totalAmount}` : `Total Amount: Rs.${order.totalAmount}`);
   } else {
-    doc.text(`Payment ID: ${order.payment?.razorpayPaymentId || '-'}`);
-    doc.text(`Payment Method: Online (Razorpay)`);
+    doc.text(`Payment ID: ${order.payment?.transactionRef || '-'}`);
+    doc.text(`Payment Method: Digital Payment`);
     doc.text(`Payment Status: ${order.payment?.status || '-'}`);
     doc.text(
       `Payment Date: ${order.payment?.paidAt ? new Date(order.payment.paidAt).toLocaleString('en-IN') : '-'}`
@@ -112,8 +112,8 @@ function streamBillPdf(order, user, res) {
 
   // ----- Delivery details -----
   section('DELIVERY DETAILS');
-  doc.text(`Delivery Distance: ${order.distanceKm != null ? order.distanceKm + ' KM' : '-'}`);
-  doc.text(`Delivery Eligibility: ${order.eligibilityZoneLabel || '-'}`);
+  doc.text(`Delivery Area: ${order.eligibilityZoneLabel || 'Standard'}`);
+  doc.text(`District: ${addr.district || '-'}`);
 
   // ----- Total -----
   doc.moveDown(1);

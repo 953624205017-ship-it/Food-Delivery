@@ -8,62 +8,68 @@ function showToast(message, type = 'default') {
   setTimeout(() => el.remove(), 4200);
 }
 
-async function apiGet(url) {
-  const res = await fetch(url, {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  const data = await res.json().catch(() => ({}));
+async function parseApiResponse(res) {
+  const contentType = res.headers.get('content-type') || '';
+  let data = {};
+  if (contentType.includes('application/json')) {
+    data = await res.json().catch(() => ({}));
+  } else {
+    const text = await res.text().catch(() => '');
+    if (text && text.trim().startsWith('{')) {
+      try {
+        data = JSON.parse(text);
+      } catch (_) {}
+    }
+  }
   if (!res.ok) {
-    const err = new Error(data.message || 'Something went wrong.');
+    const fallback =
+      res.status === 401
+        ? 'Please log in to continue.'
+        : res.status === 403
+          ? 'You do not have permission to perform this action.'
+          : res.status === 404
+            ? 'Requested service endpoint was not found.'
+            : `Request failed (HTTP ${res.status}). Please try again.`;
+    const err = new Error(data.message || fallback);
+    err.status = res.status;
     err.data = data;
     throw err;
   }
   return data;
+}
+
+async function apiGet(url) {
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+  });
+  return parseApiResponse(res);
 }
 
 async function apiPost(url, body) {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {}),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.message || 'Something went wrong.');
-    err.data = data;
-    throw err;
-  }
-  return data;
+  return parseApiResponse(res);
 }
 
 async function apiPatch(url, body) {
   const res = await fetch(url, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {}),
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.message || 'Something went wrong.');
-    err.data = data;
-    throw err;
-  }
-  return data;
+  return parseApiResponse(res);
 }
 
 async function apiDelete(url) {
   const res = await fetch(url, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.message || 'Something went wrong.');
-    err.data = data;
-    throw err;
-  }
-  return data;
+  return parseApiResponse(res);
 }
 
 async function logoutUser(e) {

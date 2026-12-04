@@ -1256,3 +1256,17 @@ body.admin-login-body .admin-back-link:hover {
     font-size: 0.9rem;
   }
 }
+
+.admin-pay-status {
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.admin-pay-status.is-paid {
+  color: var(--admin-success-light);
+}
+.admin-pay-status.is-pending-verify {
+  color: var(--admin-info-light);
+}
+.admin-pay-status.is-unpaid {
+  color: var(--admin-muted);
+}

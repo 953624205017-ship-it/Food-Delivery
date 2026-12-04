@@ -8,10 +8,23 @@ const Admin = require('../models/Admin');
  */
 async function requireAdmin(req, res, next) {
   try {
-    const token = req.cookies?.admin_token;
-    if (!token) throw new Error('No token');
+    const adminToken = req.cookies?.admin_token;
+    const customerToken = req.cookies?.token;
 
-    const payload = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
+    // If customer is signed in with customer token but lacks valid admin session -> 403 Forbidden
+    if (!adminToken && customerToken) {
+      if (req.originalUrl.startsWith('/api/')) {
+        return res.status(403).json({ success: false, message: 'Access forbidden. Administrator privileges required.' });
+      }
+      return res.status(403).render('error', {
+        title: 'Access Forbidden',
+        message: 'Administrator privileges are required to view this page.',
+      });
+    }
+
+    if (!adminToken) throw new Error('No token');
+
+    const payload = jwt.verify(adminToken, process.env.JWT_SECRET, { audience: 'admin' });
     const admin = await Admin.findById(payload.id);
     if (!admin) throw new Error('Invalid admin');
 

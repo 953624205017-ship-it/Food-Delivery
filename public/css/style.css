@@ -174,6 +174,37 @@ p { line-height: 1.55; }
 }
 .field-hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
 .field-error { font-size: 0.8rem; color: var(--danger); margin-top: 4px; display: none; }
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+}
+.password-input-wrap input {
+  padding-right: 44px !important;
+}
+.toggle-password-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: color 0.2s ease, transform 0.15s ease;
+  user-select: none;
+}
+.toggle-password-btn:hover {
+  color: var(--gold);
+}
+.toggle-password-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .form-footer-link { text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--muted); }
 .form-footer-link a { color: var(--gold); font-weight: 600; }
 
@@ -850,5 +881,703 @@ table.data-table th { color: var(--muted); font-weight: 600; font-size: 0.78rem;
   .btn-cart, .buy-now-btn {
     padding: 9px 4px;
     font-size: 0.78rem;
+  }
+}
+
+/* ==========================================================
+   PREMIUM UPI PAYMENT PANEL
+   ========================================================== */
+
+.upi-payment-panel {
+  margin: 14px 0;
+  padding: 18px;
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(201, 162, 75, 0.09) 0%, rgba(255, 255, 255, 0.95) 100%);
+  text-align: center;
+}
+.upi-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(201, 162, 75, 0.35);
+  margin-bottom: 12px;
+}
+.upi-merchant-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--charcoal);
+}
+.upi-order-ref {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.upi-status-badge {
+  background: rgba(33, 118, 174, 0.14);
+  color: #1a659e;
+  border: 1px solid rgba(33, 118, 174, 0.3);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.upi-amount-display {
+  margin: 4px 0 10px;
+}
+.upi-amount-display span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.upi-amount-display strong {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: #8a6a1f;
+  font-weight: 700;
+}
+.upi-qr-frame {
+  display: inline-block;
+  padding: 10px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 162, 75, 0.45);
+  box-shadow: 0 6px 20px rgba(36, 29, 20, 0.1);
+  margin: 4px auto 12px;
+}
+.upi-qr-frame img {
+  width: 196px;
+  height: 196px;
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+.upi-id-copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid rgba(36, 29, 20, 0.12);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.upi-id-value {
+  min-width: 0;
+  flex: 1;
+}
+.upi-id-value small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.upi-id-value strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--charcoal);
+  word-break: break-all;
+}
+.upi-open-app-btn {
+  margin-bottom: 10px;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+}
+.upi-instructions-box {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(201, 162, 75, 0.28);
+  border-radius: 10px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+.upi-inst-title {
+  font-weight: 700;
+  color: var(--charcoal);
+  margin-bottom: 6px;
+}
+.upi-instructions-box ol {
+  margin: 0 0 8px 18px;
+  padding: 0;
+  line-height: 1.5;
+}
+.upi-manual-note {
+  background: rgba(201, 162, 75, 0.12);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 0.76rem;
+  color: #5c4714;
+  line-height: 1.4;
+}
+
+/* ==========================================================
+   3D-STYLE CHICKEN BIRYANI COOKING ANIMATION & TRACKER
+   ========================================================== */
+
+.biryani-stage-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 28px 24px 24px;
+  background: radial-gradient(circle at 50% 25%, #2b1f14 0%, #17110c 58%, #0e0a07 100%);
+  border: 1.5px solid rgba(201, 162, 75, 0.45);
+  color: var(--cream);
+  box-shadow: 0 24px 60px rgba(15, 10, 6, 0.35), inset 0 0 50px rgba(201, 162, 75, 0.08);
+  text-align: center;
+  margin-bottom: 24px;
+}
+.biryani-spotlight {
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  height: 220px;
+  background: radial-gradient(ellipse, rgba(232, 205, 134, 0.24) 0%, transparent 70%);
+  pointer-events: none;
+}
+.biryani-header {
+  position: relative;
+  z-index: 3;
+  margin-bottom: 14px;
+}
+.biryani-stage-pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(201, 162, 75, 0.18);
+  border: 1px solid rgba(232, 205, 134, 0.55);
+  color: var(--gold-light);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.biryani-stage-title {
+  font-family: var(--font-display);
+  font-size: 1.48rem;
+  color: #ffffff;
+  margin: 0 0 6px;
+  line-height: 1.25;
+}
+.biryani-stage-subtitle {
+  font-size: 0.9rem;
+  color: rgba(246, 241, 231, 0.8);
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.45;
+}
+
+.biryani-scene {
+  position: relative;
+  height: 270px;
+  max-width: 440px;
+  margin: 12px auto 14px;
+  perspective: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Chef Badge & Toque */
+.chef-presence {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(23, 17, 12, 0.78);
+  border: 1px solid rgba(201, 162, 75, 0.32);
+  padding: 5px 14px;
+  border-radius: 999px;
+  z-index: 5;
+}
+.chef-toque {
+  position: relative;
+  width: 24px;
+  height: 20px;
+}
+.toque-puff {
+  position: absolute;
+  background: #f6f1e7;
+  border-radius: 50%;
+  top: 0;
+}
+.toque-puff.p1 { width: 11px; height: 11px; left: 1px; top: 2px; }
+.toque-puff.p2 { width: 13px; height: 13px; left: 5px; top: 0; }
+.toque-puff.p3 { width: 11px; height: 11px; right: 1px; top: 2px; }
+.toque-band {
+  position: absolute;
+  bottom: 0;
+  left: 3px;
+  right: 3px;
+  height: 7px;
+  background: #e8cd86;
+  border-radius: 2px;
+}
+.chef-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gold-light);
+}
+
+/* Steam Particles */
+.steam-cluster {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 110px;
+  pointer-events: none;
+  z-index: 4;
+}
+.steam-wisp {
+  position: absolute;
+  bottom: 0;
+  width: 26px;
+  height: 55px;
+  background: radial-gradient(circle, rgba(255, 248, 232, 0.42) 0%, transparent 72%);
+  border-radius: 50%;
+  filter: blur(4px);
+  animation: steamRise 3s ease-in-out infinite;
+}
+.steam-wisp.w1 { left: 22px; animation-delay: 0s; }
+.steam-wisp.w2 { left: 56px; animation-delay: 0.6s; width: 32px; }
+.steam-wisp.w3 { left: 86px; animation-delay: 1.2s; }
+.steam-wisp.w4 { left: 116px; animation-delay: 1.8s; width: 30px; }
+.steam-wisp.w5 { left: 68px; animation-delay: 2.3s; height: 68px; }
+
+@keyframes steamRise {
+  0% { transform: translateY(12px) scale(0.75); opacity: 0; }
+  35% { opacity: 0.75; }
+  100% { transform: translateY(-76px) translateX(8px) scale(1.45); opacity: 0; }
+}
+
+/* Floating Spice Embers */
+.spice-particles .sp {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f5b942;
+  box-shadow: 0 0 8px #f5b942;
+  opacity: 0;
+  animation: spiceFloat 2.8s ease-in-out infinite;
+  z-index: 5;
+}
+.sp.s1 { left: 26%; bottom: 92px; animation-delay: 0.1s; }
+.sp.s2 { left: 72%; bottom: 96px; animation-delay: 0.7s; background: #e85d3f; }
+.sp.s3 { left: 38%; bottom: 105px; animation-delay: 1.2s; }
+.sp.s4 { left: 61%; bottom: 108px; animation-delay: 1.8s; background: #74c67a; }
+.sp.s5 { left: 49%; bottom: 112px; animation-delay: 0.4s; }
+.sp.s6 { left: 32%; bottom: 86px; animation-delay: 2.1s; background: #ffd27d; }
+
+@keyframes spiceFloat {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-58px) scale(1.1); opacity: 0; }
+}
+
+/* 3D Cooking Vessel (Handi) */
+.handi-3d-wrap {
+  position: relative;
+  width: 240px;
+  height: 175px;
+  margin-top: 62px;
+  transform-style: preserve-3d;
+  animation: vesselEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes vesselEnter {
+  from { transform: translateY(20px) scale(0.92); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.handi-rim {
+  position: relative;
+  width: 224px;
+  height: 82px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3e0ad 0%, #c9a24b 45%, #7c5e23 100%);
+  padding: 7px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.5);
+  z-index: 3;
+}
+.biryani-bed {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 45% 45%, #f5b942 0%, #c96f1d 45%, #6b3410 100%);
+  box-shadow: inset 0 8px 18px rgba(45, 20, 6, 0.6);
+}
+.rice-swirl {
+  position: absolute;
+  border-radius: 50%;
+  background: repeating-linear-gradient(
+    38deg,
+    #fff7e2 0px,
+    #fff7e2 5px,
+    #f3c14b 5px,
+    #f3c14b 9px,
+    #d68428 9px,
+    #d68428 11px
+  );
+  opacity: 0.92;
+}
+.rice-swirl.r1 { width: 150px; height: 54px; top: 8px; left: 16px; }
+.rice-swirl.r2 { width: 120px; height: 42px; top: 14px; right: 18px; transform: rotate(-18deg); }
+.rice-swirl.r3 { width: 90px; height: 32px; bottom: 8px; left: 56px; transform: rotate(12deg); }
+
+.chicken-piece {
+  position: absolute;
+  border-radius: 42% 58% 48% 52%;
+  background: radial-gradient(circle at 35% 30%, #d96b27 0%, #8c2d11 75%, #4a1506 100%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+}
+.chicken-piece.c1 { width: 32px; height: 21px; top: 18px; left: 42px; transform: rotate(-15deg); }
+.chicken-piece.c2 { width: 34px; height: 22px; top: 24px; right: 44px; transform: rotate(22deg); }
+.chicken-piece.c3 { width: 28px; height: 19px; bottom: 12px; left: 88px; transform: rotate(8deg); }
+.chicken-piece.c4 { width: 26px; height: 18px; top: 11px; left: 96px; transform: rotate(-28deg); }
+
+.garnish-leaf {
+  position: absolute;
+  width: 14px;
+  height: 8px;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #62c468, #246f43);
+  z-index: 3;
+}
+.garnish-leaf.g1 { top: 22px; left: 80px; transform: rotate(25deg); }
+.garnish-leaf.g2 { top: 32px; right: 78px; transform: rotate(-35deg); }
+.garnish-leaf.g3 { bottom: 18px; left: 122px; transform: rotate(55deg); }
+
+.saffron-strand {
+  position: absolute;
+  width: 14px;
+  height: 2px;
+  background: #e63917;
+  border-radius: 2px;
+  z-index: 3;
+}
+.saffron-strand.sf1 { top: 16px; left: 72px; transform: rotate(24deg); }
+.saffron-strand.sf2 { top: 36px; left: 108px; transform: rotate(-18deg); }
+.saffron-strand.sf3 { top: 24px; right: 64px; transform: rotate(40deg); }
+
+.boiled-egg-half {
+  display: none;
+  position: absolute;
+  top: 15px;
+  left: 92px;
+  width: 24px;
+  height: 17px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #f0e4cc;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  z-index: 4;
+}
+.boiled-egg-half::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 7px;
+  width: 10px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5b922;
+}
+
+.handi-body {
+  position: relative;
+  width: 214px;
+  height: 86px;
+  margin: -34px auto 0;
+  border-radius: 18px 18px 88px 88px;
+  background: linear-gradient(90deg, #4b4744 0%, #999188 22%, #dfd6c8 45%, #8a7f74 75%, #37322e 100%);
+  box-shadow: inset 0 -16px 26px rgba(0, 0, 0, 0.55), 0 12px 24px rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}
+.handi-shine {
+  position: absolute;
+  top: 14px;
+  left: 26px;
+  width: 36px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent);
+  transform: rotate(12deg);
+}
+.handi-band {
+  position: absolute;
+  top: 26px;
+  left: 6px;
+  right: 6px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #8b691f, #ebd18e, #9c7726);
+  opacity: 0.9;
+}
+.handi-handle {
+  position: absolute;
+  top: 16px;
+  width: 22px;
+  height: 22px;
+  border: 4px solid #c9a24b;
+  border-radius: 50%;
+}
+.handi-handle.left { left: -14px; }
+.handi-handle.right { right: -14px; }
+
+/* Metallic Stirring Ladle */
+.metallic-ladle {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  width: 16px;
+  height: 92px;
+  transform-origin: 50% 80%;
+  z-index: 4;
+  animation: ladleGentle 2.8s ease-in-out infinite;
+}
+.ladle-handle {
+  width: 8px;
+  height: 76px;
+  margin: 0 auto;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #777, #f4f4f4, #555);
+  box-shadow: 2px 4px 8px rgba(0, 0, 0, 0.45);
+}
+.ladle-cup {
+  width: 30px;
+  height: 16px;
+  margin: -4px 0 0 -7px;
+  border-radius: 6px 6px 16px 16px;
+  background: linear-gradient(180deg, #e5e5e5, #7d7770);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.6);
+}
+
+@keyframes ladleGentle {
+  0%, 100% { transform: translateX(-18px) rotate(-14deg); }
+  50% { transform: translateX(10px) rotate(10deg); }
+}
+@keyframes ladleStir {
+  0% { transform: translate(-42px, 4px) rotate(-24deg); }
+  25% { transform: translate(0px, 10px) rotate(4deg); }
+  50% { transform: translate(40px, 2px) rotate(22deg); }
+  75% { transform: translate(0px, -4px) rotate(-4deg); }
+  100% { transform: translate(-42px, 4px) rotate(-24deg); }
+}
+@keyframes swirlIngredients {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(7deg) scale(1.03); }
+}
+
+/* Mode-Specific Behavior */
+.biryani-stage-card.mode-cooking .metallic-ladle {
+  animation: ladleStir 1.9s ease-in-out infinite;
+}
+.biryani-stage-card.mode-cooking .biryani-bed {
+  animation: swirlIngredients 1.9s ease-in-out infinite;
+}
+.biryani-stage-card.mode-ready .metallic-ladle {
+  display: none;
+}
+.biryani-stage-card.mode-ready .boiled-egg-half {
+  display: block;
+}
+.biryani-stage-card.mode-delivery .handi-3d-wrap,
+.biryani-stage-card.mode-delivery .chef-presence,
+.biryani-stage-card.mode-delivered .metallic-ladle {
+  display: none;
+}
+.biryani-stage-card.mode-delivered .boiled-egg-half {
+  display: block;
+}
+
+/* Hearth Flames */
+.hearth-glow {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: -6px;
+}
+.hearth-glow .flame {
+  width: 18px;
+  height: 20px;
+  border-radius: 50% 50% 20% 20%;
+  background: radial-gradient(circle, #ffd56b 0%, #f57224 65%, transparent 100%);
+  animation: flicker 0.7s ease-in-out infinite alternate;
+}
+.hearth-glow .flame.f2 { animation-delay: 0.2s; height: 24px; }
+.hearth-glow .flame.f3 { animation-delay: 0.4s; }
+@keyframes flicker {
+  from { transform: scaleY(0.88); opacity: 0.75; }
+  to { transform: scaleY(1.15); opacity: 1; }
+}
+.vessel-shadow {
+  width: 170px;
+  height: 16px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  filter: blur(4px);
+}
+
+/* Delivery & Delivered Overlays */
+.delivery-scene-overlay {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 40px;
+}
+.biryani-stage-card.mode-delivery .delivery-scene-overlay {
+  display: flex;
+}
+.delivery-rider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 3.1rem;
+  animation: riderMove 2.2s ease-in-out infinite;
+}
+@keyframes riderMove {
+  0%, 100% { transform: translateX(-28px); }
+  50% { transform: translateX(28px); }
+}
+.delivery-road {
+  width: 82%;
+  height: 4px;
+  background: rgba(201, 162, 75, 0.28);
+  border-radius: 4px;
+  margin-top: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.road-dashes {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #e8cd86 0 18px, transparent 18px 34px);
+  animation: roadScroll 0.9s linear infinite;
+}
+@keyframes roadScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-34px); }
+}
+
+.delivered-scene-overlay {
+  display: none;
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+}
+.biryani-stage-card.mode-delivered .delivered-scene-overlay {
+  display: block;
+}
+.delivered-caption {
+  background: rgba(201, 162, 75, 0.22);
+  border: 1px solid var(--gold);
+  color: var(--gold-light);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Step Progress Bar */
+.cooking-steps-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(201, 162, 75, 0.2);
+  flex-wrap: wrap;
+}
+.c-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.45;
+  transition: opacity 0.25s ease;
+}
+.c-step.done, .c-step.current {
+  opacity: 1;
+}
+.c-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 162, 75, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  background: rgba(201, 162, 75, 0.1);
+}
+.c-step.done .c-dot {
+  background: var(--gold);
+  color: var(--charcoal);
+  border-color: var(--gold);
+}
+.c-step.current .c-dot {
+  box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.28);
+}
+.c-lbl {
+  font-size: 0.7rem;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.c-line {
+  width: 24px;
+  height: 2px;
+  background: rgba(201, 162, 75, 0.25);
+  margin-bottom: 16px;
+}
+.c-line.done {
+  background: var(--gold);
+}
+
+@media (max-width: 768px) {
+  .biryani-stage-card {
+    padding: 20px 14px 18px;
+  }
+  .biryani-stage-title {
+    font-size: 1.22rem;
+  }
+  .biryani-scene {
+    height: 245px;
+  }
+  .c-line {
+    width: 12px;
+  }
+  .upi-id-copy-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

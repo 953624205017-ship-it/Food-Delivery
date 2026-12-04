@@ -18,6 +18,7 @@
         <div class="bill-row"><span>Address</span><span><%= order.deliveryAddress.address %></span></div>
         <div class="bill-row"><span>Street</span><span><%= order.deliveryAddress.street || '-' %></span></div>
         <div class="bill-row"><span>Village</span><span><%= order.deliveryAddress.village %></span></div>
+        <div class="bill-row"><span>District</span><span><%= order.deliveryAddress.district || '-' %></span></div>
         <div class="bill-row"><span>Pincode</span><span><%= order.deliveryAddress.pincode %></span></div>
       </div>
 
@@ -33,19 +34,19 @@
       <div class="bill-section">
         <h4>Payment Details</h4>
         <% if (order.payment && order.payment.provider === 'cod') { %>
-          <div class="bill-row"><span>Payment ID</span><span>-</span></div>
           <div class="bill-row"><span>Method</span><span>Cash on Delivery</span></div>
           <div class="bill-row"><span>Status</span><span>Pending (Pay on Delivery)</span></div>
         <% } else if (order.payment && order.payment.provider === 'upi') { %>
-          <div class="bill-row"><span>Payment ID</span><span>-</span></div>
-          <div class="bill-row"><span>Method</span><span>UPI</span></div>
+          <div class="bill-row"><span>Method</span><span>UPI / Google Pay</span></div>
           <div class="bill-row"><span>Status</span><span><%= order.payment.status === 'paid' ? 'Paid' : 'Pending Verification' %></span></div>
+          <% if (order.payment.transactionRef) { %>
+            <div class="bill-row"><span>Reference</span><span><%= order.payment.transactionRef %></span></div>
+          <% } %>
           <% if (order.payment.status === 'paid' && order.payment.paidAt) { %>
             <div class="bill-row"><span>Paid On</span><span><%= new Date(order.payment.paidAt).toLocaleString('en-IN') %></span></div>
           <% } %>
         <% } else { %>
-          <div class="bill-row"><span>Payment ID</span><span><%= order.payment.razorpayPaymentId || '-' %></span></div>
-          <div class="bill-row"><span>Method</span><span>Online (Razorpay)</span></div>
+          <div class="bill-row"><span>Method</span><span>Digital Payment</span></div>
           <div class="bill-row"><span>Status</span><span><%= order.payment.status %></span></div>
           <div class="bill-row"><span>Paid On</span><span><%= order.payment.paidAt ? new Date(order.payment.paidAt).toLocaleString('en-IN') : '-' %></span></div>
         <% } %>
@@ -53,11 +54,11 @@
 
       <div class="bill-section">
         <h4>Delivery Details</h4>
-        <div class="bill-row"><span>Distance</span><span><%= order.distanceKm %> KM</span></div>
-        <div class="bill-row"><span>Zone</span><span><%= order.eligibilityZoneLabel %></span></div>
+        <div class="bill-row"><span>Delivery Area</span><span><%= order.eligibilityZoneLabel || 'Standard' %></span></div>
+        <div class="bill-row"><span>Delivery Fee</span><span>₹<%= (order.deliveryCharge || Math.max(0, order.totalAmount - order.subtotal)).toFixed(2) %></span></div>
       </div>
 
-      <div class="bill-total"><span>Total Amount</span><span>₹<%= order.totalAmount %></span></div>
+      <div class="bill-total"><span>Total Amount</span><span>₹<%= order.totalAmount.toFixed(2) %></span></div>
 
       <p style="text-align:center; color:var(--muted); font-size:0.85rem; margin-top:20px;">
         Thank you for ordering from <%= hotelName %>

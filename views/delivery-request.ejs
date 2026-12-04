@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><%- include('partials/head') %></head>
+<body>
+<%- include('partials/header') %>
+
+<div class="container" style="max-width:780px; padding-top:28px; padding-bottom:60px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+    <div>
+      <div style="font-size:0.78rem; color:var(--gold); font-weight:700; letter-spacing:0.06em;">REQUEST #<%= deliveryRequest.requestCode %></div>
+      <h1 style="margin:2px 0 0; font-size:1.5rem;">Delivery Eligibility Tracker</h1>
+    </div>
+    <a href="/dashboard" class="btn btn-outline btn-sm">← Menu</a>
+  </div>
+
+  <!-- PENDING VIEW -->
+  <div id="statePending" style="display:<%= deliveryRequest.status === 'PENDING' ? 'block' : 'none' %>;">
+    <%- include('partials/biryani-animation', { stage: 'WAITING_APPROVAL' }) %>
+
+    <div class="card" style="padding:20px; text-align:center;">
+      <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(201,162,75,0.14); color:#8a6a1f; border:1px solid rgba(201,162,75,0.4); padding:6px 16px; border-radius:999px; font-weight:700; font-size:0.84rem; margin-bottom:10px;">
+        <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--gold); animation:pulseDot 1.2s infinite;"></span>
+        WAITING FOR ADMIN APPROVAL
+      </div>
+      <p style="color:var(--muted); font-size:0.9rem; max-width:520px; margin:4px auto 0;">
+        Please stay on this screen (you can also refresh safely). As soon as our admin reviews your address, this page updates automatically.
+      </p>
+    </div>
+  </div>
+
+  <!-- APPROVED VIEW -->
+  <div id="stateApproved" style="display:<%= deliveryRequest.status === 'APPROVED' ? 'block' : 'none' %>;">
+    <%- include('partials/biryani-animation', { stage: 'APPROVED' }) %>
+
+    <div class="card" style="padding:26px; text-align:center; border:1.5px solid var(--gold);">
+      <span class="status-pill status-DELIVERED" style="display:inline-block; margin-bottom:12px; font-size:0.82rem; padding:6px 16px;">
+        DELIVERY APPROVED
+      </span>
+      <h2 style="margin:0 0 8px; font-size:1.45rem;">Great news! Our team has confirmed that your delivery request is eligible.</h2>
+      <p style="color:var(--muted); font-size:0.94rem; max-width:520px; margin:0 auto 20px;">
+        Your order items and delivery address are locked and ready. Proceed to select UPI / Google Pay or Cash on Delivery to place your order.
+      </p>
+
+      <% if (linkedOrder && linkedOrder.status !== 'PENDING_PAYMENT') { %>
+        <a href="/order/<%= linkedOrder._id %>/confirmation" class="btn btn-gold" style="padding:13px 32px; font-size:1rem;">
+          VIEW LIVE ORDER TRACKING →
+        </a>
+      <% } else { %>
+        <a href="/checkout/<%= deliveryRequest._id %>" id="continueToOrderBtn" class="btn btn-gold" style="padding:13px 34px; font-size:1rem;">
+          CONTINUE TO ORDER →
+        </a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- REJECTED VIEW -->
+  <div id="stateRejected" style="display:<%= deliveryRequest.status === 'REJECTED' ? 'block' : 'none' %>;">
+    <div class="card" style="padding:32px 24px; text-align:center; border:1.5px solid rgba(177,75,62,0.45);">
+      <div style="font-size:3rem; margin-bottom:10px;">😔</div>
+      <span class="status-pill status-CANCELLED" style="display:inline-block; margin-bottom:12px; font-size:0.82rem; padding:6px 16px;">
+        DELIVERY NOT AVAILABLE
+      </span>
+      <h2 style="margin:0 0 8px; font-size:1.35rem; color:#8f2d22;">
+        Sorry! We cannot accept this delivery request at the moment.
+      </h2>
+
+      <div style="max-width:520px; margin:16px auto 22px; background:rgba(177,75,62,0.08); border:1px solid rgba(177,75,62,0.28); border-radius:10px; padding:14px 18px; text-align:left;">
+        <div style="font-size:0.78rem; text-transform:uppercase; font-weight:700; color:#8f2d22; margin-bottom:4px;">Reason Provided</div>
+        <div id="rejectionReasonDisplay" style="font-size:0.95rem; color:var(--charcoal); font-weight:600;">
+          <%= deliveryRequest.rejectionReason || 'Delivery is unavailable for this location at this time.' %>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <a href="/cart" class="btn btn-gold">Update Delivery Address</a>
+        <a href="/dashboard" class="btn btn-outline">Return to Menu</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- REQUEST SUMMARY CARD -->
+  <div class="card" style="padding:22px; margin-top:20px;">
+    <div class="section-title">Request Details</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;" class="req-details-grid">
+      <div>
+        <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase;">Delivery Address</div>
+        <div style="font-size:0.9rem; margin-top:4px; line-height:1.45;">
+          <%= deliveryRequest.deliveryAddress.address %><br/>
+          <% if (deliveryRequest.deliveryAddress.street) { %><%= deliveryRequest.deliveryAddress.street %><br/><% } %>
+          <%= deliveryRequest.deliveryAddress.village %>, <%= deliveryRequest.deliveryAddress.district %> — <strong><%= deliveryRequest.deliveryAddress.pincode %></strong>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:0.78rem; color:var(--muted); text-transform:uppercase;">Order Summary</div>
+        <div style="font-size:0.9rem; margin-top:4px;">
+          <div>Items Subtotal: <strong>₹<%= deliveryRequest.subtotal.toFixed(2) %></strong></div>
+          <div>Delivery Charges: <strong>₹<%= deliveryRequest.deliveryCharge.toFixed(2) %></strong></div>
+          <% if (deliveryRequest.discount > 0) { %>
+            <div>Discount: <strong>-₹<%= deliveryRequest.discount.toFixed(2) %></strong></div>
+          <% } %>
+          <div style="font-size:1.05rem; color:#8a6a1f; margin-top:4px;">Final Total: <strong>₹<%= deliveryRequest.totalAmount.toFixed(2) %></strong></div>
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px dashed rgba(36,29,20,0.12); padding-top:10px; font-size:0.86rem; color:var(--muted);">
+      Items: <%= deliveryRequest.items.map(i => i.name + ' × ' + i.quantity).join(', ') %>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.45); opacity: 0.45; }
+  }
+  @media (max-width: 640px) {
+    .req-details-grid { grid-template-columns: 1fr !important; }
+  }
+</style>
+
+<script src="/js/common.js"></script>
+<script>
+  const REQUEST_ID = "<%= deliveryRequest._id %>";
+  let currentStatus = "<%= deliveryRequest.status %>";
+  let pollTimer = null;
+
+  async function pollStatus() {
+    if (currentStatus !== 'PENDING') return;
+    try {
+      const data = await apiGet(`/api/delivery-requests/${REQUEST_ID}/status`);
+      if (data.status && data.status !== currentStatus) {
+        currentStatus = data.status;
+        if (pollTimer) clearInterval(pollTimer);
+
+        if (data.status === 'APPROVED') {
+          document.getElementById('statePending').style.display = 'none';
+          document.getElementById('stateApproved').style.display = 'block';
+          if (window.HLJBiryaniAnim) window.HLJBiryaniAnim.setStage('APPROVED');
+          if (data.orderPlaced && data.orderId) {
+            const btn = document.getElementById('continueToOrderBtn');
+            if (btn) {
+              btn.href = `/order/${data.orderId}/confirmation`;
+              btn.textContent = 'VIEW LIVE ORDER TRACKING →';
+            }
+          }
+          showToast('Great news! Your delivery request was approved!', 'success');
+        } else if (data.status === 'REJECTED') {
+          document.getElementById('statePending').style.display = 'none';
+          document.getElementById('stateRejected').style.display = 'block';
+          const reasonEl = document.getElementById('rejectionReasonDisplay');
+          if (reasonEl && data.rejectionReason) {
+            reasonEl.textContent = data.rejectionReason;
+          }
+          showToast('Your delivery request was declined.', 'error');
+        }
+      }
+    } catch (_) {
+      // Transient network errors: continue polling silently
+    }
+  }
+
+  if (currentStatus === 'PENDING') {
+    pollTimer = setInterval(pollStatus, 3000);
+  }
+</script>
+</body>
+</html>

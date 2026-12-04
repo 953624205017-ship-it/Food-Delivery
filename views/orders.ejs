@@ -5,6 +5,39 @@
 <%- include('partials/header') %>
 
 <div class="container" style="padding:32px 0 60px;">
+  <% if (typeof recentRequests !== 'undefined' && recentRequests && recentRequests.length) { %>
+    <div class="card" style="padding:20px; margin-bottom:24px; border:1px solid rgba(201,162,75,0.35);">
+      <div class="section-title" style="margin-bottom:10px;">Recent Delivery Eligibility Requests</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <% recentRequests.forEach(r => { %>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 14px; border-radius:10px; background:rgba(36,29,20,0.03); border:1px solid rgba(36,29,20,0.08);">
+            <div>
+              <strong>#<%= r.requestCode %></strong>
+              <span class="status-pill <%= r.status === 'APPROVED' ? 'status-DELIVERED' : (r.status === 'REJECTED' ? 'status-CANCELLED' : 'status-PLACED') %>" style="margin-left:8px;">
+                <%= r.status %>
+              </span>
+              <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">
+                <%= r.items.map(i => `${i.name} × ${i.quantity}`).join(', ') %> · <strong>₹<%= r.totalAmount.toFixed(2) %></strong>
+              </div>
+              <% if (r.status === 'REJECTED' && r.rejectionReason) { %>
+                <div style="font-size:0.8rem; color:#8f2d22; margin-top:2px;">Reason: <%= r.rejectionReason %></div>
+              <% } %>
+            </div>
+            <div>
+              <% if (r.status === 'APPROVED' && !r.orderId) { %>
+                <a href="/checkout/<%= r._id %>" class="btn btn-sm btn-gold">Continue to Order →</a>
+              <% } else if (r.orderId) { %>
+                <a href="/order/<%= r.orderId %>/confirmation" class="btn btn-sm btn-outline">Track Order</a>
+              <% } else { %>
+                <a href="/delivery-request/<%= r._id %>" class="btn btn-sm btn-outline">View Status</a>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
   <h1 style="font-size:1.4rem;">My Orders</h1>
 
   <% if (!orders.length) { %>
@@ -26,26 +59,31 @@
         <tbody>
           <% orders.forEach(o => { %>
             <tr>
-              <td><%= String(o._id).slice(-8) %></td>
+              <td><%= String(o._id).slice(-8).toUpperCase() %></td>
               <td><%= o.items.map(i => `${i.name} × ${i.quantity}`).join(', ') %></td>
-              <td>₹<%= o.totalAmount %></td>
+              <td>₹<%= o.totalAmount.toFixed(2) %></td>
               <td>
                 <% if (o.payment && o.payment.provider === 'cod') { %>
                   <div><strong>Cash on Delivery</strong></div>
                   <small style="color:var(--gold); font-weight:600;">Pay on Delivery</small>
                 <% } else if (o.payment && o.payment.provider === 'upi') { %>
-                  <div><strong>UPI</strong></div>
+                  <div><strong>UPI / Google Pay</strong></div>
                   <small style="<%= o.payment.status === 'paid' ? 'color:var(--success);' : 'color:#1a659e;' %> font-weight:600;">
                     <%= o.payment.status === 'paid' ? 'Paid' : 'Pending Verification' %>
                   </small>
                 <% } else { %>
-                  <div><strong>Razorpay</strong></div>
+                  <div><strong>Digital Payment</strong></div>
                   <small style="color:var(--muted);"><%= o.payment && o.payment.status === 'paid' ? 'Paid' : (o.payment?.status || '-') %></small>
                 <% } %>
               </td>
               <td><span class="status-pill status-<%= o.status %>"><%= o.status.replace(/_/g,' ') %></span></td>
               <td><%= new Date(o.createdAt).toLocaleDateString('en-IN') %></td>
-              <td><% if (o.status !== 'PENDING_PAYMENT') { %><a href="/bill/<%= o._id %>" class="btn btn-sm btn-outline">Bill</a><% } %></td>
+              <td style="white-space:nowrap;">
+                <a href="/order/<%= o._id %>/confirmation" class="btn btn-sm btn-gold">Track Live</a>
+                <% if (o.status !== 'PENDING_PAYMENT') { %>
+                  <a href="/bill/<%= o._id %>" class="btn btn-sm btn-outline">Bill</a>
+                <% } %>
+              </td>
             </tr>
           <% }) %>
         </tbody>

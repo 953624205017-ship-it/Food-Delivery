@@ -13,6 +13,10 @@
     <span class="nav-icon">🍲</span>
     <span>Manage Foods</span>
   </a>
+  <a href="/admin/delivery-requests" class="nav-item <%= (typeof title !== 'undefined' && title && title.includes('Delivery Approval')) ? 'active' : '' %>" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <span style="display:inline-flex; align-items:center; gap:10px;"><span class="nav-icon">🛎️</span><span>Delivery Requests</span></span>
+    <span id="sidebarPendingReqBadge" style="display:none; background:#c9a24b; color:#120e0b; border-radius:999px; padding:1px 8px; font-size:0.72rem; font-weight:800;">0</span>
+  </a>
   <a href="/admin/orders" class="nav-item <%= (typeof title !== 'undefined' && title && title.includes('Orders')) ? 'active' : '' %>">
     <span class="nav-icon">📦</span>
     <span>Orders</span>
@@ -25,9 +29,13 @@
     <span class="nav-icon">⭐</span>
     <span>Reviews</span>
   </a>
-  <a href="/admin/settings/delivery-zones" class="nav-item <%= (typeof title !== 'undefined' && title && title.includes('Delivery')) ? 'active' : '' %>">
+  <a href="/admin/settings/delivery-zones" class="nav-item <%= (typeof title !== 'undefined' && title && title.includes('Delivery Zones')) ? 'active' : '' %>">
     <span class="nav-icon">📍</span>
     <span>Delivery Zones</span>
+  </a>
+  <a href="/admin/database" class="nav-item <%= (typeof title !== 'undefined' && title && title.includes('Database')) ? 'active' : '' %>">
+    <span class="nav-icon">🗄️</span>
+    <span>Database Viewer</span>
   </a>
 
   <div class="sidebar-bottom">
@@ -50,3 +58,4 @@
     });
   })();
 </script>
+<script src="/js/admin-notifications.js"></script>
